@@ -1,12 +1,12 @@
 #include "DoodleCharacter.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
 ADoodleCharacter::ADoodleCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
-
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 60.0f);
     GetCharacterMovement()->GravityScale = 2.2f;
     GetCharacterMovement()->AirControl = 1.0f;
@@ -26,7 +26,6 @@ ADoodleCharacter::ADoodleCharacter()
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
-    FollowCamera->bUsePawnControlRotation = false;
 }
 
 void ADoodleCharacter::BeginPlay()
@@ -37,8 +36,7 @@ void ADoodleCharacter::BeginPlay()
 void ADoodleCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    FVector Velocity = GetVelocity();
-    Velocity.Y = 0.0f;
+    FVector& Velocity = GetCharacterMovement()->Velocity;
     Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
 }
 
@@ -52,7 +50,7 @@ void ADoodleCharacter::MoveHorizontal(float Value)
 {
     if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
     {
-        AddMovementInput(FVector::RightVector, Value);
+        AddMovementInput(FVector::ForwardVector, Value);
     }
 }
 
