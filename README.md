@@ -12,6 +12,8 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 - Seeded starter platform generation.
 - Optional coin placement along the generated route.
 - Rotating coin pickup that awards score to the player.
+- Minimal live score HUD.
+- Spring platform actor with increased bounce strength.
 - Keyboard movement mapping: A/D and Left/Right.
 
 ## First editor setup
