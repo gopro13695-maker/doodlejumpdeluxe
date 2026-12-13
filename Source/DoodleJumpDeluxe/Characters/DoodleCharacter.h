@@ -35,4 +35,7 @@ protected:
     float MaxHorizontalVelocity = 900.0f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
     int32 Score = 0;
+    float HighestCameraZ = 0.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Camera")
+    float CameraDeadZone = 180.0f;
 };
