@@ -45,10 +45,12 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     PrimaryActorTick.TickInterval = 0.1f;
 
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+    SceneRoot->SetMobility(EComponentMobility::Movable);
     SetRootComponent(SceneRoot);
 
     IslandTopInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("IslandTopInstances"));
     IslandTopInstances->SetupAttachment(SceneRoot);
+    IslandTopInstances->SetMobility(EComponentMobility::Movable);
     IslandTopInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     IslandTopInstances->SetGenerateOverlapEvents(false);
     IslandTopInstances->SetCanEverAffectNavigation(false);
@@ -56,6 +58,7 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
 
     IslandRockInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("IslandRockInstances"));
     IslandRockInstances->SetupAttachment(SceneRoot);
+    IslandRockInstances->SetMobility(EComponentMobility::Movable);
     IslandRockInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     IslandRockInstances->SetGenerateOverlapEvents(false);
     IslandRockInstances->SetCanEverAffectNavigation(false);
@@ -63,6 +66,7 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
 
     DistantMountainInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("DistantMountainInstances"));
     DistantMountainInstances->SetupAttachment(SceneRoot);
+    DistantMountainInstances->SetMobility(EComponentMobility::Movable);
     DistantMountainInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     DistantMountainInstances->SetGenerateOverlapEvents(false);
     DistantMountainInstances->SetCanEverAffectNavigation(false);
@@ -211,16 +215,19 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         {
             SunLight->GetComponent()->SetIntensity(100000.0f);
             SunLight->GetComponent()->SetLightColor(FLinearColor(1.0f, 0.91f, 0.79f));
-            SunLight->GetComponent()->bAtmosphereSunLight = true;
-            SunLight->GetComponent()->AtmosphereSunLightIndex = 0;
+            SunLight->GetComponent()->SetAtmosphereSunLight(true);
+            SunLight->GetComponent()->SetAtmosphereSunLightIndex(0);
+            SunLight->GetComponent()->bCastCloudShadows = true;
+            SunLight->GetComponent()->bCastShadowsOnClouds = true;
+            SunLight->GetComponent()->bCastShadowsOnAtmosphere = true;
             SunLight->GetComponent()->SetMobility(EComponentMobility::Movable);
         }
     }
     else if (!bHasAtmosphereSun && SunLight->GetComponent())
     {
         // Preserve the level's existing light direction and intensity.
-        SunLight->GetComponent()->bAtmosphereSunLight = true;
-        SunLight->GetComponent()->AtmosphereSunLightIndex = 0;
+        SunLight->GetComponent()->SetAtmosphereSunLight(true);
+        SunLight->GetComponent()->SetAtmosphereSunLightIndex(0);
     }
 
     bool bCreatedCloud = false;
@@ -255,6 +262,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
                 CloudComponent->SetLayerHeight(2.4f);
                 CloudComponent->SetViewSampleCountScale(0.8f);
                 CloudComponent->SetShadowViewSampleCountScale(0.45f);
+                CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             }
         }
     }
