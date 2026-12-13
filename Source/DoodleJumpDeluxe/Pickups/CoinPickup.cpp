@@ -39,7 +39,7 @@ void ACoinPickup::HandleOverlap(UPrimitiveComponent* Component, AActor* OtherAct
     UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
     const FHitResult& SweepResult)
 {
-    if (Cast<ADoodleCharacter>(OtherActor))
+    if (ADoodleCharacter* Character = Cast<ADoodleCharacter>(OtherActor))
     {
         Character->AddScore(ScoreValue);
         Destroy();
