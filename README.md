@@ -9,7 +9,9 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 - UE5 C++ project/module structure (project descriptor targets Unreal Engine 5.9).
 - Character pawn with planar left/right movement, air control, a spring-arm camera and a visible placeholder mesh.
 - Reusable bounce platform actor with a visible blockout mesh, landing trigger and configurable bounce strength.
-- Seeded starter platform generation.
+- Seeded starter platform generation plus runtime generation above the player.
+- Cleanup of platforms and pickups left far below the player.
+- Camera that follows upward progress without scrolling down when the player falls.
 - Optional coin placement along the generated route.
 - Rotating coin pickup that awards score to the player.
 - Minimal live score HUD.
