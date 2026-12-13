@@ -18,8 +18,12 @@ ADoodleCharacter::ADoodleCharacter()
     GetCapsuleComponent()->SetGenerateOverlapEvents(true);
 
     GetCharacterMovement()->GravityScale = 2.2f;
-    GetCharacterMovement()->AirControl = 1.0f;
-    GetCharacterMovement()->BrakingDecelerationFalling = 0.0f;
+    // Keep air steering responsive, but avoid the very loose full-air-control feel.
+    GetCharacterMovement()->AirControl = 0.65f;
+    // Apply real lateral drag while airborne so the character stops drifting
+    // after the player releases the movement key.
+    GetCharacterMovement()->FallingLateralFriction = 4.0f;
+    GetCharacterMovement()->BrakingDecelerationFalling = 1800.0f;
     GetCharacterMovement()->bConstrainToPlane = true;
     GetCharacterMovement()->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     GetCharacterMovement()->bSnapToPlaneAtStart = true;
@@ -76,7 +80,10 @@ void ADoodleCharacter::Tick(float DeltaSeconds)
     CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, CameraOffsetZ));
 
     FVector& Velocity = GetCharacterMovement()->Velocity;
-    Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
+    // Keep the game controllable even if an older placed instance still has
+    // the previous, excessively high serialized maximum.
+    const float HorizontalVelocityLimit = FMath::Min(MaxHorizontalVelocity, 650.0f);
+    Velocity.X = FMath::Clamp(Velocity.X, -HorizontalVelocityLimit, HorizontalVelocityLimit);
 
     if (CurrentZ < HighestCameraZ - FallDeathDistance)
     {
@@ -115,7 +122,20 @@ void ADoodleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 void ADoodleCharacter::MoveHorizontal(float Value)
 {
-    if (!bGameOver && FMath::Abs(Value) > KINDA_SMALL_NUMBER) AddMovementInput(FVector::ForwardVector, Value * HorizontalSpeed);
+    if (bGameOver || FMath::Abs(Value) <= KINDA_SMALL_NUMBER) return;
+
+    // Move along the camera's screen-right direction, projected onto the
+    // X/Z gameplay plane. This keeps A/D and Left/Right intuitive even if
+    // the camera yaw changes later.
+    FVector MoveDirection = FollowCamera ? FollowCamera->GetRightVector() : FVector::ForwardVector;
+    MoveDirection.Y = 0.0f;
+    MoveDirection.Z = 0.0f;
+    MoveDirection = MoveDirection.GetSafeNormal();
+
+    if (!MoveDirection.IsNearlyZero())
+    {
+        AddMovementInput(MoveDirection, Value * HorizontalSpeed);
+    }
 }
 
 void ADoodleCharacter::AddScore(int32 Amount)
