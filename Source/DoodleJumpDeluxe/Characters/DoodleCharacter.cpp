@@ -60,6 +60,11 @@ void ADoodleCharacter::MoveHorizontal(float Value)
     if (FMath::Abs(Value) > KINDA_SMALL_NUMBER) AddMovementInput(FVector::ForwardVector, Value * HorizontalSpeed);
 }
 
+void ADoodleCharacter::AddScore(int32 Amount)
+{
+    Score = FMath::Max(0, Score + Amount);
+}
+
 void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
 {
     const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
