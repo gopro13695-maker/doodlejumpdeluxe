@@ -3,6 +3,13 @@
 #include "Pickups/CoinPickup.h"
 #include "Engine/World.h"
 
+AWorldGenerator::AWorldGenerator()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    PlatformClass = APlatformBase::StaticClass();
+    CoinClass = ACoinPickup::StaticClass();
+}
+
 void AWorldGenerator::BeginPlay()
 {
     Super::BeginPlay();
