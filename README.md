@@ -9,28 +9,30 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 - UE5 C++ project/module structure (project descriptor targets Unreal Engine 5.9).
 - Character pawn with planar left/right movement, air control, a spring-arm camera and a visible placeholder mesh.
 - Reusable bounce platform actor with a visible blockout mesh, landing trigger and configurable bounce strength.
-- Seeded starter platform generation plus runtime generation above the player.
+- Authored 18-platform opening route for Map 01: Cloud Islands.
+- Deterministic spring platforms and coin rewards in the opening route.
+- Seeded endless platform generation above the player, with optional spring platforms and coins.
 - Cleanup of platforms and pickups left far below the player.
 - Camera that follows upward progress without scrolling down when the player falls.
-- Optional coin placement along the generated route.
 - Rotating coin pickup that awards score to the player.
 - Minimal live score HUD with a game-over overlay.
 - Fall detection, movement lockout and automatic level restart after three seconds.
-- Spring platform actor with increased bounce strength.
 - Keyboard movement mapping: A/D and Left/Right.
 
 ## First editor setup
-1. Install Unreal Engine 5.9.
-2. Open `DoodleJumpDeluxe.uproject` and let Unreal generate project files.
-3. Build the `DoodleJumpDeluxeEditor` target.
-4. Create a test level and add a `PlayerStart` at the origin.
-5. Add an instance of `WorldGenerator` at the origin. It uses the native platform and coin classes by default and creates the starter route at BeginPlay.
-6. Set the level's GameMode to `DoodleGameMode` (the project default is configured in DefaultEngine.ini).
-7. Press Play. Use A/D or the arrow keys to move horizontally; landing on platforms launches the character upward.
+1. Install Unreal Engine 5.9 and Visual Studio 2022 with the Game development with C++ workload.
+2. Download or clone the feature/sky-islands-map-01 branch.
+3. Generate Visual Studio project files from DoodleJumpDeluxe.uproject.
+4. Build DoodleJumpDeluxeEditor in Development Editor / Win64.
+5. Create and save a Basic level as /Game/Maps/Map_SkyIslands_01.
+6. Place PlayerStart at (0, 0, 180) and WorldGenerator at (0, 0, 0).
+7. Set the level GameMode to DoodleGameMode and press Play.
+
+See [Docs/MAP_01_SKY_ISLANDS.md](Docs/MAP_01_SKY_ISLANDS.md) for the route layout and [Docs/INSTALL_RU.md](Docs/INSTALL_RU.md) for detailed Russian installation steps.
 
 ## Important implementation notes
 - The current meshes are Unreal Engine basic shapes used only for a functional blockout. They are not the final stylized hero, sculpted grassy islands, environment, materials or VFX.
-- The generator streams platforms above the player and removes old actors below the run. Difficulty curves, route branching and biome transitions remain future work.
+- The opening route is authored; the route above it continues procedurally. Difficulty curves, route branching and biome transitions remain future work.
 - Coin pickup updates the live score HUD. Persistent high scores, pause/settings and a full save/progression layer are not implemented yet.
 - This repository has not yet been compiled or play-tested in an Unreal Editor environment. Treat the code as an initial implementation requiring an editor build and iteration.
 
