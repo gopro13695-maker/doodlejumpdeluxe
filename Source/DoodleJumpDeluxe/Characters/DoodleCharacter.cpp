@@ -1,4 +1,5 @@
-#include "DoodleCharacter.h"\n#include "Game/DoodleSaveGame.h"
+#include "DoodleCharacter.h"
+#include "Game/DoodleSaveGame.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -47,7 +48,15 @@ ADoodleCharacter::ADoodleCharacter()
 void ADoodleCharacter::BeginPlay()
 {
     Super::BeginPlay();
-    HighestCameraZ = GetActorLocation().Z;\n\n    if (UGameplayStatics::DoesSaveGameExist(TEXT("DoodleJumpDeluxe_Save"), 0))\n    {\n        if (UDoodleSaveGame* SaveData = Cast<UDoodleSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("DoodleJumpDeluxe_Save"), 0)))\n        {\n            HighScore = SaveData->HighScore;\n        }\n    }
+    HighestCameraZ = GetActorLocation().Z;
+
+    if (UGameplayStatics::DoesSaveGameExist(TEXT("DoodleJumpDeluxe_Save"), 0))
+    {
+        if (UDoodleSaveGame* SaveData = Cast<UDoodleSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("DoodleJumpDeluxe_Save"), 0)))
+        {
+            HighScore = SaveData->HighScore;
+        }
+    }
 }
 
 void ADoodleCharacter::Tick(float DeltaSeconds)
@@ -75,7 +84,9 @@ void ADoodleCharacter::Tick(float DeltaSeconds)
 void ADoodleCharacter::TriggerGameOver()
 {
     if (bGameOver) return;
-    bGameOver = true;\n    HighScore = FMath::Max(HighScore, Score);\n    SaveHighScore();
+    bGameOver = true;
+    HighScore = FMath::Max(HighScore, Score);
+    SaveHighScore();
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->DisableMovement();
     if (AController* CurrentController = GetController())
@@ -106,7 +117,11 @@ void ADoodleCharacter::MoveHorizontal(float Value)
 
 void ADoodleCharacter::AddScore(int32 Amount)
 {
-    if (!bGameOver)\n    {\n        Score = FMath::Max(0, Score + Amount);\n        HighScore = FMath::Max(HighScore, Score);\n    }
+    if (!bGameOver)
+    {
+        Score = FMath::Max(0, Score + Amount);
+        HighScore = FMath::Max(HighScore, Score);
+    }
 }
 
 void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
@@ -114,4 +129,12 @@ void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
     if (bGameOver) return;
     const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
     LaunchCharacter(FVector(0.0f, 0.0f, FinalStrength), true, true);
-}\nvoid ADoodleCharacter::SaveHighScore()\n{\n    UDoodleSaveGame* SaveData = Cast<UDoodleSaveGame>(UGameplayStatics::CreateSaveGameObject(UDoodleSaveGame::StaticClass()));\n    if (!SaveData) return;\n\n    SaveData->HighScore = FMath::Max(HighScore, Score);\n    UGameplayStatics::SaveGameToSlot(SaveData, TEXT("DoodleJumpDeluxe_Save"), 0);\n}\n
+}
+void ADoodleCharacter::SaveHighScore()
+{
+    UDoodleSaveGame* SaveData = Cast<UDoodleSaveGame>(UGameplayStatics::CreateSaveGameObject(UDoodleSaveGame::StaticClass()));
+    if (!SaveData) return;
+
+    SaveData->HighScore = FMath::Max(HighScore, Score);
+    UGameplayStatics::SaveGameToSlot(SaveData, TEXT("DoodleJumpDeluxe_Save"), 0);
+}
