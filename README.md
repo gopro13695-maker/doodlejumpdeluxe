@@ -1,12 +1,12 @@
 # Doodle Jump Deluxe
 
-A from-scratch Unreal Engine 5 C++ vertical platformer.
+A from-scratch Unreal Engine 5.9 C++ vertical platformer.
 
 ## Visual target
 A playful, readable cartoon hero and gameplay objects inside a richly lit fantasy sky world: floating grassy stone islands, ancient towers, layered cloudscapes, warm sunlight, collectible coins and expressive original creatures. The reference image is the target for final art direction, not a claim that final assets already exist.
 
 ## Current prototype foundation
-- UE5 C++ project/module structure (project descriptor currently targets UE 5.4).
+- UE5 C++ project/module structure (project descriptor targets Unreal Engine 5.9).
 - Character pawn with planar left/right movement, air control, a spring-arm camera and a visible placeholder mesh.
 - Reusable bounce platform actor with a visible blockout mesh, landing trigger and configurable bounce strength.
 - Seeded starter platform generation.
@@ -15,7 +15,7 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 - Keyboard movement mapping: A/D and Left/Right.
 
 ## First editor setup
-1. Install Unreal Engine 5.4 (or update the project descriptor to the installed UE5 version).
+1. Install Unreal Engine 5.9.
 2. Open `DoodleJumpDeluxe.uproject` and let Unreal generate project files.
 3. Build the `DoodleJumpDeluxeEditor` target.
 4. Create a test level and add a `PlayerStart` at the origin.
