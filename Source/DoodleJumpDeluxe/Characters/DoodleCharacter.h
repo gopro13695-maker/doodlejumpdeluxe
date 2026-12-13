@@ -17,13 +17,16 @@ public:
     void Bounce(float Strength, bool bPerfectLanding = false);
     void AddScore(int32 Amount);
     UFUNCTION(BlueprintPure, Category="Score")
-    int32 GetScore() const { return Score; }\n    UFUNCTION(BlueprintPure, Category="Score")\n    int32 GetHighScore() const { return HighScore; }
+    int32 GetScore() const { return Score; }
+    UFUNCTION(BlueprintPure, Category="Score")
+    int32 GetHighScore() const { return HighScore; }
     UFUNCTION(BlueprintPure, Category="Game")
     bool IsGameOver() const { return bGameOver; }
 protected:
     virtual void BeginPlay() override;
     void MoveHorizontal(float Value);
-    void TriggerGameOver();\n    void SaveHighScore();
+    void TriggerGameOver();
+    void SaveHighScore();
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
     TObjectPtr<UStaticMeshComponent> CharacterVisual;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
@@ -37,7 +40,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float MaxHorizontalVelocity = 900.0f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
-    int32 Score = 0;\n    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")\n    int32 HighScore = 0;
+    int32 Score = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
+    int32 HighScore = 0;
     float HighestCameraZ = 0.0f;
     UPROPERTY(EditDefaultsOnly, Category="Camera")
     float CameraDeadZone = 180.0f;
