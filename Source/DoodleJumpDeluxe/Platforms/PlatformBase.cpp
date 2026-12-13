@@ -7,22 +7,36 @@
 APlatformBase::APlatformBase()
 {
     PrimaryActorTick.bCanEverTick = false;
+
     PlatformMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlatformMesh"));
     SetRootComponent(PlatformMesh);
+
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (CubeMesh.Succeeded())
     {
         PlatformMesh->SetStaticMesh(CubeMesh.Object);
         PlatformMesh->SetRelativeScale3D(FVector(2.4f, 1.5f, 0.22f));
     }
-    PlatformMesh->SetCollisionProfileName(TEXT("BlockAll"));
+
+    // The visible platform must not block the character from underneath.
+    // Landing is handled by the overlap trigger below.
+    PlatformMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    PlatformMesh->SetGenerateOverlapEvents(false);
+
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));
     Trigger->SetupAttachment(RootComponent);
-    Trigger->SetBoxExtent(FVector(115.0f, 75.0f, 28.0f));
-    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 38.0f));
+
+    // PlatformMesh is scaled (2.4, 1.5, 0.22), and the trigger inherits
+    // that scale. These local values make its world-space top align
+    // with the top of the platform mesh.
+    Trigger->SetBoxExtent(FVector(50.0f, 50.0f, 45.0f));
+    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 5.0f));
+
     Trigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    Trigger->SetCollisionObjectType(ECC_WorldDynamic);
     Trigger->SetCollisionResponseToAllChannels(ECR_Ignore);
     Trigger->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+    Trigger->SetGenerateOverlapEvents(true);
 }
 
 void APlatformBase::BeginPlay()
@@ -36,6 +50,13 @@ void APlatformBase::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AAct
 {
     ADoodleCharacter* Character = Cast<ADoodleCharacter>(OtherActor);
     if (!Character || Character->GetVelocity().Z > 0.0f) return;
+
+    // Only a character that is falling (or momentarily stationary) can land.
     Character->Bounce(BounceStrength);
-    if (bOneShot) { SetActorEnableCollision(false); SetLifeSpan(0.15f); }
+
+    if (bOneShot)
+    {
+        SetActorEnableCollision(false);
+        SetLifeSpan(0.15f);
+    }
 }
