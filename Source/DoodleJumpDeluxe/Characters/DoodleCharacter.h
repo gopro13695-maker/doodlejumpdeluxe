@@ -18,9 +18,12 @@ public:
     void AddScore(int32 Amount);
     UFUNCTION(BlueprintPure, Category="Score")
     int32 GetScore() const { return Score; }
+    UFUNCTION(BlueprintPure, Category="Game")
+    bool IsGameOver() const { return bGameOver; }
 protected:
     virtual void BeginPlay() override;
     void MoveHorizontal(float Value);
+    void TriggerGameOver();
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
     TObjectPtr<UStaticMeshComponent> CharacterVisual;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
@@ -38,4 +41,8 @@ protected:
     float HighestCameraZ = 0.0f;
     UPROPERTY(EditDefaultsOnly, Category="Camera")
     float CameraDeadZone = 180.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Game")
+    float FallDeathDistance = 1500.0f;
+    bool bGameOver = false;
+    FTimerHandle RestartTimerHandle;
 };
