@@ -13,8 +13,24 @@ void ADoodleHUD::DrawHUD()
     const int32 CurrentScore = Character ? Character->GetScore() : 0;
 
     const FString ScoreText = FString::Printf(TEXT("SCORE  %06d"), CurrentScore);
-    FCanvasTextItem TextItem(FVector2D(42.0f, 34.0f), FText::FromString(ScoreText),
+    FCanvasTextItem ScoreItem(FVector2D(42.0f, 34.0f), FText::FromString(ScoreText),
         GEngine->GetLargeFont(), FLinearColor::White);
-    TextItem.EnableShadow(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
-    Canvas->DrawItem(TextItem);
+    ScoreItem.EnableShadow(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
+    Canvas->DrawItem(ScoreItem);
+
+    if (Character && Character->IsGameOver())
+    {
+        const FString GameOverText = TEXT("GAME OVER");
+        const FString RestartText = FString::Printf(TEXT("FINAL SCORE  %06d    RESTARTING..."), CurrentScore);
+        FCanvasTextItem TitleItem(FVector2D(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.44f),
+            FText::FromString(GameOverText), GEngine->GetLargeFont(), FLinearColor(1.0f, 0.72f, 0.28f));
+        TitleItem.Alignment = FVector2D(0.5f, 0.5f);
+        TitleItem.EnableShadow(FLinearColor::Black);
+        Canvas->DrawItem(TitleItem);
+
+        FCanvasTextItem DetailItem(FVector2D(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.52f),
+            FText::FromString(RestartText), GEngine->GetSmallFont(), FLinearColor::White);
+        DetailItem.Alignment = FVector2D(0.5f, 0.5f);
+        Canvas->DrawItem(DetailItem);
+    }
 }
