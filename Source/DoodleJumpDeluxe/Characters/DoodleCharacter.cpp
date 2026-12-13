@@ -1,8 +1,10 @@
 #include "DoodleCharacter.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "UObject/ConstructorHelpers.h"
 
 ADoodleCharacter::ADoodleCharacter()
 {
@@ -16,6 +18,17 @@ ADoodleCharacter::ADoodleCharacter()
     GetCharacterMovement()->bSnapToPlaneAtStart = true;
     bUseControllerRotationYaw = false;
 
+    CharacterVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CharacterVisual"));
+    CharacterVisual->SetupAttachment(RootComponent);
+    CharacterVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (SphereMesh.Succeeded())
+    {
+        CharacterVisual->SetStaticMesh(SphereMesh.Object);
+        CharacterVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 2.0f));
+        CharacterVisual->SetRelativeScale3D(FVector(0.72f, 0.72f, 0.88f));
+    }
+
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
     CameraBoom->TargetArmLength = 1450.0f;
@@ -23,15 +36,11 @@ ADoodleCharacter::ADoodleCharacter()
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 4.0f;
-
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
 }
 
-void ADoodleCharacter::BeginPlay()
-{
-    Super::BeginPlay();
-}
+void ADoodleCharacter::BeginPlay() { Super::BeginPlay(); }
 
 void ADoodleCharacter::Tick(float DeltaSeconds)
 {
@@ -48,10 +57,7 @@ void ADoodleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 void ADoodleCharacter::MoveHorizontal(float Value)
 {
-    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
-    {
-        AddMovementInput(FVector::ForwardVector, Value);
-    }
+    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER) AddMovementInput(FVector::ForwardVector, Value * HorizontalSpeed);
 }
 
 void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
