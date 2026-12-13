@@ -14,7 +14,8 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 - Camera that follows upward progress without scrolling down when the player falls.
 - Optional coin placement along the generated route.
 - Rotating coin pickup that awards score to the player.
-- Minimal live score HUD.
+- Minimal live score HUD with a game-over overlay.
+- Fall detection, movement lockout and automatic level restart after three seconds.
 - Spring platform actor with increased bounce strength.
 - Keyboard movement mapping: A/D and Left/Right.
 
@@ -29,13 +30,13 @@ A playful, readable cartoon hero and gameplay objects inside a richly lit fantas
 
 ## Important implementation notes
 - The current meshes are Unreal Engine basic shapes used only for a functional blockout. They are not the final stylized hero, sculpted grassy islands, environment, materials or VFX.
-- The generator currently creates an initial finite run of platforms; continuous streaming, difficulty curves, route branching and biome transitions remain future work.
-- Coin pickup updates the character's score value; a production HUD and save/progression layer are not implemented yet.
+- The generator streams platforms above the player and removes old actors below the run. Difficulty curves, route branching and biome transitions remain future work.
+- Coin pickup updates the live score HUD. Persistent high scores, pause/settings and a full save/progression layer are not implemented yet.
 - This repository has not yet been compiled or play-tested in an Unreal Editor environment. Treat the code as an initial implementation requiring an editor build and iteration.
 
 ## Next milestones
 1. Compile and play-test the first vertical slice; fix any engine-version/API issues.
 2. Replace blockout meshes with original stylized character and platform assets.
 3. Build the floating-island sky environment, lighting, clouds and Niagara effects.
-4. Add HUD, pause/settings, death/restart loop and progression.
+4. Add persistent high scores, pause/settings and progression.
 5. Expand into hazards, enemies, power-ups, bosses, biomes, game modes and level tools from the full feature brief.
