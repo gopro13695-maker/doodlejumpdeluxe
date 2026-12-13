@@ -1,0 +1,32 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "WorldGenerator.generated.h"
+
+class APlatformBase;
+
+UCLASS()
+class DOODLEJUMPDELUXE_API AWorldGenerator : public AActor
+{
+    GENERATED_BODY()
+protected:
+    virtual void BeginPlay() override;
+
+    UPROPERTY(EditAnywhere, Category="Generation")
+    TSubclassOf<APlatformBase> PlatformClass;
+
+    UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="2"))
+    int32 InitialPlatformCount = 18;
+
+    UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="100.0"))
+    float VerticalSpacing = 260.0f;
+
+    UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="0.0"))
+    float HorizontalRange = 380.0f;
+
+    UPROPERTY(EditAnywhere, Category="Generation")
+    int32 RandomSeed = 7347;
+
+private:
+    void GenerateInitialPlatforms();
+};
