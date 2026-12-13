@@ -5,7 +5,8 @@
 
 AWorldGenerator::AWorldGenerator()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickInterval = 0.2f;
     PlatformClass = APlatformBase::StaticClass();
     CoinClass = ACoinPickup::StaticClass();
 }
@@ -33,15 +34,60 @@ void AWorldGenerator::GenerateInitialPlatforms()
             GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
         const float Z = GetActorLocation().Z + Index * VerticalSpacing;
         const FVector PlatformLocation(X, GetActorLocation().Y, Z);
-        GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
-            FTransform(FRotator::ZeroRotator, PlatformLocation));
+        if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
+            FTransform(FRotator::ZeroRotator, PlatformLocation))) SpawnedActors.Add(Platform);
 
         if (CoinClass && Index > 0 && Index % 3 == 1)
         {
             const FVector CoinLocation(X, GetActorLocation().Y, Z + 150.0f);
-            GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
-                FTransform(FRotator::ZeroRotator, CoinLocation));
+            if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
+                FTransform(FRotator::ZeroRotator, CoinLocation))) SpawnedActors.Add(Coin);
         }
         PreviousX = X;
     }
+    PreviousPlatformX = PreviousX;
+    NextPlatformZ = GetActorLocation().Z + InitialPlatformCount * VerticalSpacing;
+}
+
+void AWorldGenerator::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    APawn* Player = GetWorld() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+    if (!Player) return;
+
+    const float PlayerZ = Player->GetActorLocation().Z;
+    const float TargetTopZ = PlayerZ + 3200.0f;
+    while (NextPlatformZ < TargetTopZ)
+    {
+        SpawnNextPlatform();
+    }
+
+    for (int32 Index = SpawnedActors.Num() - 1; Index >= 0; --Index)
+    {
+        AActor* Actor = SpawnedActors[Index];
+        if (!IsValid(Actor) || Actor->GetActorLocation().Z < PlayerZ - 2200.0f)
+        {
+            if (IsValid(Actor)) Actor->Destroy();
+            SpawnedActors.RemoveAtSwap(Index);
+        }
+    }
+}
+
+void AWorldGenerator::SpawnNextPlatform()
+{
+    if (!PlatformClass || !GetWorld()) return;
+    const float Step = FMath::FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
+    PreviousPlatformX = FMath::Clamp(PreviousPlatformX + Step,
+        GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
+    const FVector Location(PreviousPlatformX, GetActorLocation().Y, NextPlatformZ);
+    if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
+        FTransform(FRotator::ZeroRotator, Location))) SpawnedActors.Add(Platform);
+
+    if (CoinClass && FMath::RandRange(0, 2) == 0)
+    {
+        const FVector CoinLocation = Location + FVector(0.0f, 0.0f, 150.0f);
+        if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
+            FTransform(FRotator::ZeroRotator, CoinLocation))) SpawnedActors.Add(Coin);
+    }
+    NextPlatformZ += VerticalSpacing;
 }
