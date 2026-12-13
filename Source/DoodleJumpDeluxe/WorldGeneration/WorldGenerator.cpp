@@ -52,7 +52,8 @@ void AWorldGenerator::GenerateInitialPlatforms()
 void AWorldGenerator::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    APawn* Player = GetWorld() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+    APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Player = PlayerController ? PlayerController->GetPawn() : nullptr;
     if (!Player) return;
 
     const float PlayerZ = Player->GetActorLocation().Z;
