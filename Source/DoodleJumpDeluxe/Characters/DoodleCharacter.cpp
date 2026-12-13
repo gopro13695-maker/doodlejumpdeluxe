@@ -15,6 +15,8 @@ ADoodleCharacter::ADoodleCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 60.0f);
+    GetCapsuleComponent()->SetGenerateOverlapEvents(true);
+
     GetCharacterMovement()->GravityScale = 2.2f;
     GetCharacterMovement()->AirControl = 1.0f;
     GetCharacterMovement()->BrakingDecelerationFalling = 0.0f;
@@ -41,6 +43,7 @@ ADoodleCharacter::ADoodleCharacter()
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 4.0f;
+
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
 }
@@ -130,6 +133,7 @@ void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
     const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
     LaunchCharacter(FVector(0.0f, 0.0f, FinalStrength), true, true);
 }
+
 void ADoodleCharacter::SaveHighScore()
 {
     UDoodleSaveGame* SaveData = Cast<UDoodleSaveGame>(UGameplayStatics::CreateSaveGameObject(UDoodleSaveGame::StaticClass()));
