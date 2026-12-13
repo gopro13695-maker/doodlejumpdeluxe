@@ -38,7 +38,7 @@ void AWorldGenerator::SpawnBackdropEnvironment()
     FActorSpawnParameters SpawnParameters;
     SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    if (!GetWorld()->SpawnActor<ASkyIslandBackdrop>(GetActorTransform(), SpawnParameters))
+    if (!GetWorld()->SpawnActor<ASkyIslandBackdrop>(GetActorLocation(), GetActorRotation(), SpawnParameters))
     {
         UE_LOG(LogTemp, Warning, TEXT("WorldGenerator: failed to create the sky-island backdrop."));
     }
