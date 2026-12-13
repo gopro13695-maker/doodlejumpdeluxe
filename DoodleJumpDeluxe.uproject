@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.4",
+  "Category": "Games",
+  "Description": "Doodle Jump Deluxe - a stylized 3D vertical platformer.",
+  "Modules": [
+    { "Name": "DoodleJumpDeluxe", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
