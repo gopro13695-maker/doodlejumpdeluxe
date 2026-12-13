@@ -4,6 +4,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
+#include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
 ADoodleCharacter::ADoodleCharacter()
@@ -49,6 +52,8 @@ void ADoodleCharacter::BeginPlay()
 void ADoodleCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (bGameOver) return;
+
     const float CurrentZ = GetActorLocation().Z;
     if (CurrentZ > HighestCameraZ + CameraDeadZone)
     {
@@ -59,6 +64,32 @@ void ADoodleCharacter::Tick(float DeltaSeconds)
 
     FVector& Velocity = GetCharacterMovement()->Velocity;
     Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
+
+    if (CurrentZ < HighestCameraZ - FallDeathDistance)
+    {
+        TriggerGameOver();
+    }
+}
+
+void ADoodleCharacter::TriggerGameOver()
+{
+    if (bGameOver) return;
+    bGameOver = true;
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+    if (AController* CurrentController = GetController())
+    {
+        DisableInput(Cast<APlayerController>(CurrentController));
+    }
+
+    GetWorldTimerManager().SetTimer(RestartTimerHandle, [this]()
+    {
+        if (GetWorld())
+        {
+            const FString LevelName = UGameplayStatics::GetCurrentLevelName(this, true);
+            UGameplayStatics::OpenLevel(this, FName(*LevelName));
+        }
+    }, 3.0f, false);
 }
 
 void ADoodleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -69,16 +100,17 @@ void ADoodleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 void ADoodleCharacter::MoveHorizontal(float Value)
 {
-    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER) AddMovementInput(FVector::ForwardVector, Value * HorizontalSpeed);
+    if (!bGameOver && FMath::Abs(Value) > KINDA_SMALL_NUMBER) AddMovementInput(FVector::ForwardVector, Value * HorizontalSpeed);
 }
 
 void ADoodleCharacter::AddScore(int32 Amount)
 {
-    Score = FMath::Max(0, Score + Amount);
+    if (!bGameOver) Score = FMath::Max(0, Score + Amount);
 }
 
 void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
 {
+    if (bGameOver) return;
     const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
     LaunchCharacter(FVector(0.0f, 0.0f, FinalStrength), true, true);
 }
