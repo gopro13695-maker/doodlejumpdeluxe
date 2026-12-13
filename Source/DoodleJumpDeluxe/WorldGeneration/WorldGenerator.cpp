@@ -26,6 +26,7 @@ void AWorldGenerator::GenerateInitialPlatforms()
     }
 
     FRandomStream Random(RandomSeed);
+    RuntimeRandom.Initialize(RandomSeed ^ 0x5A17);
     float PreviousX = GetActorLocation().X;
     for (int32 Index = 0; Index < InitialPlatformCount; ++Index)
     {
@@ -77,14 +78,14 @@ void AWorldGenerator::Tick(float DeltaSeconds)
 void AWorldGenerator::SpawnNextPlatform()
 {
     if (!PlatformClass || !GetWorld()) return;
-    const float Step = FMath::FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
+    const float Step = RuntimeRandom.FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
     PreviousPlatformX = FMath::Clamp(PreviousPlatformX + Step,
         GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
     const FVector Location(PreviousPlatformX, GetActorLocation().Y, NextPlatformZ);
     if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
         FTransform(FRotator::ZeroRotator, Location))) SpawnedActors.Add(Platform);
 
-    if (CoinClass && FMath::RandRange(0, 2) == 0)
+    if (CoinClass && RuntimeRandom.RandRange(0, 2) == 0)
     {
         const FVector CoinLocation = Location + FVector(0.0f, 0.0f, 150.0f);
         if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
