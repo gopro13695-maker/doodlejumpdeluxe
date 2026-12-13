@@ -2,13 +2,16 @@
 #include "Game/DoodleSaveGame.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "TimerManager.h"
-#include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
 ADoodleCharacter::ADoodleCharacter()
@@ -17,27 +20,95 @@ ADoodleCharacter::ADoodleCharacter()
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 60.0f);
     GetCapsuleComponent()->SetGenerateOverlapEvents(true);
 
-    GetCharacterMovement()->GravityScale = 2.2f;
-    // Keep air steering responsive, but avoid the very loose full-air-control feel.
-    GetCharacterMovement()->AirControl = 0.65f;
-    // Apply real lateral drag while airborne so the character stops drifting
-    // after the player releases the movement key.
-    GetCharacterMovement()->FallingLateralFriction = 4.0f;
-    GetCharacterMovement()->BrakingDecelerationFalling = 1800.0f;
-    GetCharacterMovement()->bConstrainToPlane = true;
-    GetCharacterMovement()->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
-    GetCharacterMovement()->bSnapToPlaneAtStart = true;
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    Movement->GravityScale = 2.2f;
+    Movement->AirControl = 0.75f;
+    Movement->MaxAcceleration = 3000.0f;
+    Movement->FallingLateralFriction = 4.0f;
+    Movement->BrakingDecelerationFalling = 1800.0f;
+    Movement->bConstrainToPlane = true;
+    Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
+    Movement->bSnapToPlaneAtStart = true;
     bUseControllerRotationYaw = false;
 
-    CharacterVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CharacterVisual"));
-    CharacterVisual->SetupAttachment(RootComponent);
-    CharacterVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    if (SphereMesh.Succeeded())
+    CharacterMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("CharacterMesh"));
+    CharacterMesh->SetupAttachment(RootComponent);
+    CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CharacterMesh->SetGenerateOverlapEvents(false);
+    CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -60.0f));
+    CharacterMesh->SetRelativeScale3D(FVector(0.65f));
+
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> ManzanitoMesh(
+        TEXT("/Game/Manzanito/SkeletalMeshes/SKM_Manzanito.SKM_Manzanito"));
+    if (ManzanitoMesh.Succeeded())
     {
-        CharacterVisual->SetStaticMesh(SphereMesh.Object);
-        CharacterVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 2.0f));
-        CharacterVisual->SetRelativeScale3D(FVector(0.72f, 0.72f, 0.88f));
+        CharacterMesh->SetSkeletalMesh(ManzanitoMesh.Object);
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Manzanito skeletal mesh was not found. Using placeholder sphere."));
+    }
+
+    CharacterPlaceholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CharacterPlaceholder"));
+    CharacterPlaceholder->SetupAttachment(RootComponent);
+    CharacterPlaceholder->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CharacterPlaceholder->SetGenerateOverlapEvents(false);
+
+    if (ManzanitoMesh.Succeeded())
+    {
+        CharacterPlaceholder->SetVisibility(false);
+        CharacterPlaceholder->SetHiddenInGame(true);
+    }
+    else
+    {
+        static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(
+            TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+        if (SphereMesh.Succeeded())
+        {
+            CharacterPlaceholder->SetStaticMesh(SphereMesh.Object);
+            CharacterPlaceholder->SetRelativeLocation(FVector(0.0f, 0.0f, 2.0f));
+            CharacterPlaceholder->SetRelativeScale3D(FVector(0.72f, 0.72f, 0.88f));
+        }
+    }
+
+    static ConstructorHelpers::FObjectFinder<UPhysicsAsset> ManzanitoPhysics(
+        TEXT("/Game/Manzanito/Physics/PH_Manzanito.PH_Manzanito"));
+    if (ManzanitoPhysics.Succeeded())
+    {
+        CharacterMesh->SetPhysicsAsset(ManzanitoPhysics.Object);
+    }
+
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Idle.AS_Idle"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> JumpAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Jump.AS_Jump"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> FallAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Fall_Loop.AS_Fall_Loop"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> LandAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Land.AS_Land"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> RunAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Run_Fwd.AS_Run_Fwd"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Walk_Fwd.AS_Walk_Fwd"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkInPlaceAnim(
+        TEXT("/Game/Manzanito/Animations/AS_Walk_InPlace.AS_Walk_InPlace"));
+
+    if (IdleAnim.Succeeded()) IdleAnimation = IdleAnim.Object;
+    if (JumpAnim.Succeeded()) JumpAnimation = JumpAnim.Object;
+    if (FallAnim.Succeeded()) FallAnimation = FallAnim.Object;
+    if (LandAnim.Succeeded()) LandAnimation = LandAnim.Object;
+    if (RunAnim.Succeeded()) RunAnimation = RunAnim.Object;
+    if (WalkAnim.Succeeded()) WalkAnimation = WalkAnim.Object;
+    if (WalkInPlaceAnim.Succeeded()) WalkInPlaceAnimation = WalkInPlaceAnim.Object;
+
+    if (CharacterMesh->GetSkeletalMeshAsset())
+    {
+        CharacterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        if (IdleAnimation)
+        {
+            CharacterMesh->PlayAnimation(IdleAnimation, true);
+            CurrentAnimation = IdleAnimation;
+        }
     }
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
@@ -80,10 +151,9 @@ void ADoodleCharacter::Tick(float DeltaSeconds)
     CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, CameraOffsetZ));
 
     FVector& Velocity = GetCharacterMovement()->Velocity;
-    // Keep the game controllable even if an older placed instance still has
-    // the previous, excessively high serialized maximum.
-    const float HorizontalVelocityLimit = FMath::Min(MaxHorizontalVelocity, 650.0f);
-    Velocity.X = FMath::Clamp(Velocity.X, -HorizontalVelocityLimit, HorizontalVelocityLimit);
+    Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
+
+    UpdateCharacterAnimation(DeltaSeconds);
 
     if (CurrentZ < HighestCameraZ - FallDeathDistance)
     {
@@ -124,9 +194,6 @@ void ADoodleCharacter::MoveHorizontal(float Value)
 {
     if (bGameOver || FMath::Abs(Value) <= KINDA_SMALL_NUMBER) return;
 
-    // Move along the camera's screen-right direction, projected onto the
-    // X/Z gameplay plane. This keeps A/D and Left/Right intuitive even if
-    // the camera yaw changes later.
     FVector MoveDirection = FollowCamera ? FollowCamera->GetRightVector() : FVector::ForwardVector;
     MoveDirection.Y = 0.0f;
     MoveDirection.Z = 0.0f;
@@ -150,8 +217,68 @@ void ADoodleCharacter::AddScore(int32 Amount)
 void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
 {
     if (bGameOver) return;
+
+    if (LandAnimation)
+    {
+        LandingAnimationTimer = FMath::Clamp(LandAnimation->GetPlayLength() * 0.35f, 0.12f, 0.22f);
+        PlayCharacterAnimation(LandAnimation, false);
+    }
+
     const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
     LaunchCharacter(FVector(0.0f, 0.0f, FinalStrength), true, true);
+}
+
+void ADoodleCharacter::PlayCharacterAnimation(UAnimSequence* Animation, bool bLooping)
+{
+    if (!CharacterMesh || !Animation || CurrentAnimation == Animation) return;
+
+    CharacterMesh->PlayAnimation(Animation, bLooping);
+    CurrentAnimation = Animation;
+}
+
+void ADoodleCharacter::UpdateCharacterAnimation(float DeltaSeconds)
+{
+    if (!CharacterMesh || !CharacterMesh->GetSkeletalMeshAsset()) return;
+
+    if (LandingAnimationTimer > 0.0f)
+    {
+        LandingAnimationTimer = FMath::Max(0.0f, LandingAnimationTimer - DeltaSeconds);
+        PlayCharacterAnimation(LandAnimation, false);
+        return;
+    }
+
+    const FVector Velocity = GetVelocity();
+    if (Velocity.Z > 100.0f && JumpAnimation)
+    {
+        PlayCharacterAnimation(JumpAnimation, true);
+        return;
+    }
+
+    if (Velocity.Z < -100.0f && FallAnimation)
+    {
+        PlayCharacterAnimation(FallAnimation, true);
+        return;
+    }
+
+    const float HorizontalVelocity = FMath::Abs(Velocity.X);
+    if (HorizontalVelocity > 80.0f)
+    {
+        if (HorizontalVelocity > 520.0f && RunAnimation)
+        {
+            PlayCharacterAnimation(RunAnimation, true);
+        }
+        else if (WalkInPlaceAnimation)
+        {
+            PlayCharacterAnimation(WalkInPlaceAnimation, true);
+        }
+        else if (WalkAnimation)
+        {
+            PlayCharacterAnimation(WalkAnimation, true);
+        }
+        return;
+    }
+
+    PlayCharacterAnimation(IdleAnimation, true);
 }
 
 void ADoodleCharacter::SaveHighScore()
