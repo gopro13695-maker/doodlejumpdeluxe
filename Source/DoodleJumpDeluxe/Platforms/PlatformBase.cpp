@@ -19,18 +19,19 @@ APlatformBase::APlatformBase()
     }
 
     // The visible platform must not block the character from underneath.
-    // Landing is handled by the overlap trigger below.
+    // Landing is handled by a thin overlap sensor placed on the top surface.
     PlatformMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     PlatformMesh->SetGenerateOverlapEvents(false);
 
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));
     Trigger->SetupAttachment(RootComponent);
 
-    // PlatformMesh is scaled (2.4, 1.5, 0.22), and the trigger inherits
-    // that scale. These local values make its world-space top align
-    // with the top of the platform mesh.
-    Trigger->SetBoxExtent(FVector(50.0f, 50.0f, 45.0f));
-    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 5.0f));
+    // The root mesh is a 100-unit cube scaled to (2.4, 1.5, 0.22).
+    // Put a thin sensor at local Z=+50 (the top face of the cube).
+    // The trigger inherits the root scale, so its world-space thickness
+    // stays small and it does not fill the sides or underside of the platform.
+    Trigger->SetBoxExtent(FVector(49.0f, 49.0f, 5.0f));
+    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
 
     Trigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     Trigger->SetCollisionObjectType(ECC_WorldDynamic);
@@ -51,7 +52,8 @@ void APlatformBase::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AAct
     ADoodleCharacter* Character = Cast<ADoodleCharacter>(OtherActor);
     if (!Character || Character->GetVelocity().Z > 0.0f) return;
 
-    // Only a character that is falling (or momentarily stationary) can land.
+    // The thin trigger sits on the platform's top face, so a descending
+    // character overlaps it only when its capsule reaches the landing surface.
     Character->Bounce(BounceStrength);
 
     if (bOneShot)
