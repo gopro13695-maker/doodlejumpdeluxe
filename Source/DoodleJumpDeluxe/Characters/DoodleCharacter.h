@@ -38,7 +38,7 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float BaseBounceStrength = 1250.0f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
-    float MaxHorizontalVelocity = 900.0f;
+    float MaxHorizontalVelocity = 650.0f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
     int32 Score = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
