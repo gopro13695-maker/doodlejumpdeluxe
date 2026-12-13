@@ -1,5 +1,6 @@
 #include "WorldGenerator.h"
 #include "Platforms/PlatformBase.h"
+#include "Platforms/SpringPlatform.h"
 #include "Pickups/CoinPickup.h"
 #include "Engine/World.h"
 
@@ -8,6 +9,7 @@ AWorldGenerator::AWorldGenerator()
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.TickInterval = 0.2f;
     PlatformClass = APlatformBase::StaticClass();
+    SpringPlatformClass = ASpringPlatform::StaticClass();
     CoinClass = ACoinPickup::StaticClass();
 }
 
@@ -25,40 +27,73 @@ void AWorldGenerator::GenerateInitialPlatforms()
         return;
     }
 
-    FRandomStream Random(RandomSeed);
+    // Authored opening route for Map 01: Cloud Islands.
+    // Values are X offsets from the generator; Z is Index * VerticalSpacing.
+    const TArray<float> StarterRouteOffsets =
+    {
+        0.0f, -90.0f, 80.0f, 250.0f, 120.0f, -80.0f,
+        -260.0f, -160.0f, 20.0f, 210.0f, 130.0f, -60.0f,
+        -260.0f, -180.0f, 40.0f, 240.0f, 150.0f, -60.0f
+    };
+
+    FRandomStream RouteRandom(RandomSeed);
     RuntimeRandom.Initialize(RandomSeed ^ 0x5A17);
-    float PreviousX = GetActorLocation().X;
+
+    const float OriginX = GetActorLocation().X;
+    const float OriginY = GetActorLocation().Y;
+    const float OriginZ = GetActorLocation().Z;
+    PreviousPlatformX = OriginX;
+
     for (int32 Index = 0; Index < InitialPlatformCount; ++Index)
     {
-        const float Step = Index == 0 ? 0.0f : Random.FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
-        const float X = FMath::Clamp(PreviousX + Step,
-            GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
-        const float Z = GetActorLocation().Z + Index * VerticalSpacing;
-        const FVector PlatformLocation(X, GetActorLocation().Y, Z);
-        if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
-            FTransform(FRotator::ZeroRotator, PlatformLocation))) SpawnedActors.Add(Platform);
+        float X = PreviousPlatformX;
 
-        if (CoinClass && Index > 0 && Index % 3 == 1)
+        if (Index < StarterRouteOffsets.Num())
         {
-            const FVector CoinLocation(X, GetActorLocation().Y, Z + 150.0f);
-            if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
-                FTransform(FRotator::ZeroRotator, CoinLocation))) SpawnedActors.Add(Coin);
+            X = OriginX + StarterRouteOffsets[Index];
         }
-        PreviousX = X;
+        else
+        {
+            const float Step = RouteRandom.FRandRange(-HorizontalRange * 0.35f, HorizontalRange * 0.35f);
+            X = FMath::Clamp(PreviousPlatformX + Step,
+                OriginX - HorizontalRange, OriginX + HorizontalRange);
+        }
+
+        const float Z = OriginZ + Index * VerticalSpacing;
+        const FVector PlatformLocation(X, OriginY, Z);
+
+        // Platforms 6, 11 and 16 of the authored opening route are springs.
+        const bool bUseSpring = (Index == 5 || Index == 10 || Index == 15);
+        SpawnPlatformAt(PlatformLocation, bUseSpring);
+
+        // Place four readable coin rewards along the opening route.
+        if (CoinClass && (Index == 2 || Index == 7 || Index == 12 || Index == 16))
+        {
+            const FVector CoinLocation(X, OriginY, Z + 150.0f);
+            if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(
+                CoinClass, FTransform(FRotator::ZeroRotator, CoinLocation)))
+            {
+                SpawnedActors.Add(Coin);
+            }
+        }
+
+        PreviousPlatformX = X;
     }
-    PreviousPlatformX = PreviousX;
-    NextPlatformZ = GetActorLocation().Z + InitialPlatformCount * VerticalSpacing;
+
+    NextPlatformZ = OriginZ + InitialPlatformCount * VerticalSpacing;
 }
 
 void AWorldGenerator::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+
     APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
     APawn* Player = PlayerController ? PlayerController->GetPawn() : nullptr;
     if (!Player) return;
 
     const float PlayerZ = Player->GetActorLocation().Z;
     const float TargetTopZ = PlayerZ + 3200.0f;
+
     while (NextPlatformZ < TargetTopZ)
     {
         SpawnNextPlatform();
@@ -77,19 +112,46 @@ void AWorldGenerator::Tick(float DeltaSeconds)
 
 void AWorldGenerator::SpawnNextPlatform()
 {
-    if (!PlatformClass || !GetWorld()) return;
+    if (!PlatformClass || !GetWorld())
+    {
+        // Advance the streaming window even if the class was cleared in the editor.
+        NextPlatformZ += VerticalSpacing;
+        return;
+    }
+
     const float Step = RuntimeRandom.FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
     PreviousPlatformX = FMath::Clamp(PreviousPlatformX + Step,
         GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
+
     const FVector Location(PreviousPlatformX, GetActorLocation().Y, NextPlatformZ);
-    if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
-        FTransform(FRotator::ZeroRotator, Location))) SpawnedActors.Add(Platform);
+    const bool bUseSpring = SpringPlatformClass && RuntimeRandom.FRand() < SpringPlatformChance;
+    SpawnPlatformAt(Location, bUseSpring);
 
     if (CoinClass && RuntimeRandom.RandRange(0, 2) == 0)
     {
         const FVector CoinLocation = Location + FVector(0.0f, 0.0f, 150.0f);
-        if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
-            FTransform(FRotator::ZeroRotator, CoinLocation))) SpawnedActors.Add(Coin);
+        if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(
+            CoinClass, FTransform(FRotator::ZeroRotator, CoinLocation)))
+        {
+            SpawnedActors.Add(Coin);
+        }
     }
+
     NextPlatformZ += VerticalSpacing;
+}
+
+void AWorldGenerator::SpawnPlatformAt(const FVector& Location, bool bUseSpringPlatform)
+{
+    if (!GetWorld()) return;
+
+    const TSubclassOf<APlatformBase> ClassToSpawn =
+        (bUseSpringPlatform && SpringPlatformClass) ? SpringPlatformClass : PlatformClass;
+
+    if (!ClassToSpawn) return;
+
+    if (AActor* Platform = GetWorld()->SpawnActor<APlatformBase>(
+        ClassToSpawn, FTransform(FRotator::ZeroRotator, Location)))
+    {
+        SpawnedActors.Add(Platform);
+    }
 }
