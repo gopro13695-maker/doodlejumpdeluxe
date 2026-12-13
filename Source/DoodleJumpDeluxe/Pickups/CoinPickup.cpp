@@ -41,6 +41,7 @@ void ACoinPickup::HandleOverlap(UPrimitiveComponent* Component, AActor* OtherAct
 {
     if (Cast<ADoodleCharacter>(OtherActor))
     {
+        Character->AddScore(ScoreValue);
         Destroy();
     }
 }
