@@ -1,0 +1,63 @@
+#include "DoodleCharacter.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+
+ADoodleCharacter::ADoodleCharacter()
+{
+    PrimaryActorTick.bCanEverTick = true;
+
+    GetCapsuleComponent()->InitCapsuleSize(42.0f, 60.0f);
+    GetCharacterMovement()->GravityScale = 2.2f;
+    GetCharacterMovement()->AirControl = 1.0f;
+    GetCharacterMovement()->BrakingDecelerationFalling = 0.0f;
+    GetCharacterMovement()->bConstrainToPlane = true;
+    GetCharacterMovement()->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
+    GetCharacterMovement()->bSnapToPlaneAtStart = true;
+    bUseControllerRotationYaw = false;
+
+    CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+    CameraBoom->SetupAttachment(RootComponent);
+    CameraBoom->TargetArmLength = 1450.0f;
+    CameraBoom->SetRelativeRotation(FRotator(-8.0f, -90.0f, 0.0f));
+    CameraBoom->bDoCollisionTest = false;
+    CameraBoom->bEnableCameraLag = true;
+    CameraBoom->CameraLagSpeed = 4.0f;
+
+    FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+    FollowCamera->SetupAttachment(CameraBoom);
+    FollowCamera->bUsePawnControlRotation = false;
+}
+
+void ADoodleCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+}
+
+void ADoodleCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    FVector Velocity = GetVelocity();
+    Velocity.Y = 0.0f;
+    Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
+}
+
+void ADoodleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+    PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &ADoodleCharacter::MoveHorizontal);
+}
+
+void ADoodleCharacter::MoveHorizontal(float Value)
+{
+    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
+    {
+        AddMovementInput(FVector::RightVector, Value);
+    }
+}
+
+void ADoodleCharacter::Bounce(float Strength, bool bPerfectLanding)
+{
+    const float FinalStrength = Strength > 0.0f ? Strength : BaseBounceStrength;
+    LaunchCharacter(FVector(0.0f, 0.0f, FinalStrength), true, true);
+}
