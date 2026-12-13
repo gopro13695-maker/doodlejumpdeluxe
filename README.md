@@ -2,24 +2,36 @@
 
 A from-scratch Unreal Engine 5 C++ vertical platformer.
 
-## Visual direction
-A playful, readable cartoon character and gameplay objects set inside a richly lit, atmospheric 3D fantasy world. Floating grassy stone islands, towering ruins, volumetric-feeling cloudscapes, warm sunlight, collectible coins and expressive original creatures define the target look.
+## Visual target
+A playful, readable cartoon hero and gameplay objects inside a richly lit fantasy sky world: floating grassy stone islands, ancient towers, layered cloudscapes, warm sunlight, collectible coins and expressive original creatures. The reference image is the target for final art direction, not a claim that final assets already exist.
 
-## Current foundation
-- UE5 C++ project/module structure.
-- Character pawn with planar movement, air control and spring-arm camera.
-- Reusable bounce platform actor with configurable strength and one-shot behavior.
-- Keyboard movement mapping (A/D and arrow keys).
+## Current prototype foundation
+- UE5 C++ project/module structure (project descriptor currently targets UE 5.4).
+- Character pawn with planar left/right movement, air control, a spring-arm camera and a visible placeholder mesh.
+- Reusable bounce platform actor with a visible blockout mesh, landing trigger and configurable bounce strength.
+- Seeded starter platform generation.
+- Optional coin placement along the generated route.
+- Rotating coin pickup that awards score to the player.
+- Keyboard movement mapping: A/D and Left/Right.
 
-## Controls
-- A / D or Left / Right: move horizontally.
-- Jumping is automatic when landing on a bounce platform.
+## First editor setup
+1. Install Unreal Engine 5.4 (or update the project descriptor to the installed UE5 version).
+2. Open `DoodleJumpDeluxe.uproject` and let Unreal generate project files.
+3. Build the `DoodleJumpDeluxeEditor` target.
+4. Create a test level and add a `PlayerStart` at the origin.
+5. Add an instance of `WorldGenerator` at the origin. It uses the native platform and coin classes by default and creates the starter route at BeginPlay.
+6. Set the level's GameMode to `DoodleGameMode` (the project default is configured in DefaultEngine.ini).
+7. Press Play. Use A/D or the arrow keys to move horizontally; landing on platforms launches the character upward.
 
-## Build
-1. Install Unreal Engine 5.4 or newer.
-2. Open `DoodleJumpDeluxe.uproject` and allow project files to be generated.
-3. Build the `DoodleJumpDeluxeEditor` target in your IDE.
-4. Create a test map, add a PlayerStart and platform actors, and assign simple meshes in the editor.
+## Important implementation notes
+- The current meshes are Unreal Engine basic shapes used only for a functional blockout. They are not the final stylized hero, sculpted grassy islands, environment, materials or VFX.
+- The generator currently creates an initial finite run of platforms; continuous streaming, difficulty curves, route branching and biome transitions remain future work.
+- Coin pickup updates the character's score value; a production HUD and save/progression layer are not implemented yet.
+- This repository has not yet been compiled or play-tested in an Unreal Editor environment. Treat the code as an initial implementation requiring an editor build and iteration.
 
-## Development status
-This repository contains the initial code foundation only. Visual assets, world generation, HUD, progression, additional worlds and the remaining systems in the master feature brief are not yet implemented or tested.
+## Next milestones
+1. Compile and play-test the first vertical slice; fix any engine-version/API issues.
+2. Replace blockout meshes with original stylized character and platform assets.
+3. Build the floating-island sky environment, lighting, clouds and Niagara effects.
+4. Add HUD, pause/settings, death/restart loop and progression.
+5. Expand into hazards, enemies, power-ups, bosses, biomes, game modes and level tools from the full feature brief.
