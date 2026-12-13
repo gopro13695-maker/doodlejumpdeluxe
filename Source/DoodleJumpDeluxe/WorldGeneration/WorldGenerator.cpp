@@ -27,13 +27,13 @@ void AWorldGenerator::GenerateInitialPlatforms()
         return;
     }
 
-    // Authored opening route for Map 01: Cloud Islands.
-    // Values are X offsets from the generator; Z is Index * VerticalSpacing.
+    // Wider authored route for Map 01: Cloud Islands.
+    // Keep adjacent horizontal jumps within a practical range.
     const TArray<float> StarterRouteOffsets =
     {
-        0.0f, -90.0f, 80.0f, 250.0f, 120.0f, -80.0f,
-        -260.0f, -160.0f, 20.0f, 210.0f, 130.0f, -60.0f,
-        -260.0f, -180.0f, 40.0f, 240.0f, 150.0f, -60.0f
+        0.0f, -170.0f, 140.0f, 360.0f, 160.0f, -170.0f,
+        -440.0f, -260.0f, 60.0f, 420.0f, 220.0f, -120.0f,
+        -430.0f, -240.0f, 100.0f, 440.0f, 260.0f, -100.0f
     };
 
     FRandomStream RouteRandom(RandomSeed);
@@ -42,6 +42,7 @@ void AWorldGenerator::GenerateInitialPlatforms()
     const float OriginX = GetActorLocation().X;
     const float OriginY = GetActorLocation().Y;
     const float OriginZ = GetActorLocation().Z;
+    const float EffectiveHorizontalRange = FMath::Max(HorizontalRange, 560.0f);
     PreviousPlatformX = OriginX;
 
     for (int32 Index = 0; Index < InitialPlatformCount; ++Index)
@@ -54,9 +55,9 @@ void AWorldGenerator::GenerateInitialPlatforms()
         }
         else
         {
-            const float Step = RouteRandom.FRandRange(-HorizontalRange * 0.35f, HorizontalRange * 0.35f);
+            const float Step = RouteRandom.FRandRange(-EffectiveHorizontalRange * 0.35f, EffectiveHorizontalRange * 0.35f);
             X = FMath::Clamp(PreviousPlatformX + Step,
-                OriginX - HorizontalRange, OriginX + HorizontalRange);
+                OriginX - EffectiveHorizontalRange, OriginX + EffectiveHorizontalRange);
         }
 
         const float Z = OriginZ + Index * VerticalSpacing;
@@ -119,9 +120,10 @@ void AWorldGenerator::SpawnNextPlatform()
         return;
     }
 
-    const float Step = RuntimeRandom.FRandRange(-HorizontalRange * 0.45f, HorizontalRange * 0.45f);
+    const float EffectiveHorizontalRange = FMath::Max(HorizontalRange, 560.0f);
+    const float Step = RuntimeRandom.FRandRange(-EffectiveHorizontalRange * 0.45f, EffectiveHorizontalRange * 0.45f);
     PreviousPlatformX = FMath::Clamp(PreviousPlatformX + Step,
-        GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
+        GetActorLocation().X - EffectiveHorizontalRange, GetActorLocation().X + EffectiveHorizontalRange);
 
     const FVector Location(PreviousPlatformX, GetActorLocation().Y, NextPlatformZ);
     const bool bUseSpring = SpringPlatformClass && RuntimeRandom.FRand() < SpringPlatformChance;
