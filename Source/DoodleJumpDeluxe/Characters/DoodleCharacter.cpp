@@ -40,11 +40,23 @@ ADoodleCharacter::ADoodleCharacter()
     FollowCamera->SetupAttachment(CameraBoom);
 }
 
-void ADoodleCharacter::BeginPlay() { Super::BeginPlay(); }
+void ADoodleCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    HighestCameraZ = GetActorLocation().Z;
+}
 
 void ADoodleCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    const float CurrentZ = GetActorLocation().Z;
+    if (CurrentZ > HighestCameraZ + CameraDeadZone)
+    {
+        HighestCameraZ = CurrentZ - CameraDeadZone;
+    }
+    const float CameraOffsetZ = FMath::Max(0.0f, HighestCameraZ - CurrentZ);
+    CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, CameraOffsetZ));
+
     FVector& Velocity = GetCharacterMovement()->Velocity;
     Velocity.X = FMath::Clamp(Velocity.X, -MaxHorizontalVelocity, MaxHorizontalVelocity);
 }
