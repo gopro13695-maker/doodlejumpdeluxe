@@ -1,0 +1,16 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Platforms/PlatformBase.h"
+#include "SpringPlatform.generated.h"
+class UStaticMeshComponent;
+
+UCLASS()
+class DOODLEJUMPDELUXE_API ASpringPlatform : public APlatformBase
+{
+    GENERATED_BODY()
+public:
+    ASpringPlatform();
+protected:
+    UPROPERTY(VisibleAnywhere, Category="Spring")
+    TObjectPtr<UStaticMeshComponent> SpringVisual;
+};
