@@ -15,6 +15,9 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
     void Bounce(float Strength, bool bPerfectLanding = false);
+    void AddScore(int32 Amount);
+    UFUNCTION(BlueprintPure, Category="Score")
+    int32 GetScore() const { return Score; }
 protected:
     virtual void BeginPlay() override;
     void MoveHorizontal(float Value);
@@ -30,4 +33,6 @@ protected:
     float BaseBounceStrength = 1250.0f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float MaxHorizontalVelocity = 900.0f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
+    int32 Score = 0;
 };
