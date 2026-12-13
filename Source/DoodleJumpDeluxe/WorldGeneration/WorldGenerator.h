@@ -32,5 +32,5 @@ private:
     TArray<TObjectPtr<AActor>> SpawnedActors;
     float NextPlatformZ = 0.0f;
     float PreviousPlatformX = 0.0f;
-    float UpdateAccumulator = 0.0f;
+    FRandomStream RuntimeRandom;
 };
