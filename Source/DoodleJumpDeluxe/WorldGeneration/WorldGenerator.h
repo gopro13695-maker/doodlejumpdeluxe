@@ -9,6 +9,8 @@ UCLASS()
 class DOODLEJUMPDELUXE_API AWorldGenerator : public AActor
 {
     GENERATED_BODY()
+public:
+    AWorldGenerator();
 protected:
     virtual void BeginPlay() override;
     UPROPERTY(EditAnywhere, Category="Generation")
