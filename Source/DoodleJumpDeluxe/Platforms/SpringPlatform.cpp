@@ -8,14 +8,12 @@ ASpringPlatform::ASpringPlatform()
     SpringVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SpringVisual"));
     SpringVisual->SetupAttachment(RootComponent);
     SpringVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    SpringVisual->SetGenerateOverlapEvents(false);
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(
-        TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     if (CylinderMesh.Succeeded())
     {
         SpringVisual->SetStaticMesh(CylinderMesh.Object);
-        SpringVisual->SetRelativeLocation(FVector(0.0f, 0.0f, GetTopSurfaceZ() + 35.0f));
+        SpringVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
         SpringVisual->SetRelativeScale3D(FVector(0.32f, 0.32f, 0.52f));
     }
 }

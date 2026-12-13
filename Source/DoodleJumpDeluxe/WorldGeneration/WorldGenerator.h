@@ -45,6 +45,7 @@ protected:
     int32 RandomSeed = 7347;
 
 private:
+    void SpawnBackdropEnvironment();
     void GenerateInitialPlatforms();
     void SpawnNextPlatform();
     void SpawnPlatformAt(const FVector& Location, bool bUseSpringPlatform);

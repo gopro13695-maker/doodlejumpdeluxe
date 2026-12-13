@@ -7,16 +7,19 @@ A from-scratch Unreal Engine 5.9 C++ vertical platformer.
 This branch can use locally installed Fab assets when present:
 
 - Manzanito: skeletal mesh, physics asset and seven animation sequences.
-- Iceland Environment: plateau mesh and eroded mountain mesh for compound floating platforms.
-- GrassMat: a grass material instance applied to the visible plateau surface.
+- Iceland Environment: large decorative floating islands and a distant mountain layer, created once by the separate sky-island backdrop actor.
+- GrassMat: applied only to the large decorative island tops. It is not assigned to the small gameplay tiles.
+- Unreal Engine sky system: Sky Atmosphere, an atmosphere-enabled sun light, Volumetric Clouds using the engine cloud material, Sky Light and distance fog are created only when the level does not already contain them.
 
-Marketplace source assets are intentionally not stored in this public source repository. Install them through Fab in the project using the original content paths documented in Docs/ART_INTEGRATION_RU.md. When an optional asset is absent, C++ fallback geometry keeps the project loadable.
+Gameplay platforms remain small, simple tiles. Their visual mesh and top-only landing trigger are separate from the distant island scenery. Decorative islands have no collision and are not spawned once per gameplay platform.
+
+Marketplace source assets are intentionally not stored in this public source repository. Install them through Fab in the project using the original content paths documented in Docs/ART_INTEGRATION_RU.md.
 
 ## Gameplay foundation
 
 - C++ character pawn with camera-relative horizontal controls.
 - Increased horizontal movement cap to 850 uu/s and stronger acceleration, while retaining air braking.
-- One-way platform landing: visible meshes have no blocking collision; a thin top-surface overlap sensor triggers the bounce.
+- One-way platform landing: visual gameplay tiles have no blocking collision; a thin top-surface overlap sensor triggers the bounce.
 - Seeded endless platform generation, optional spring platforms and coin pickups.
 - Camera follows upward progress without scrolling down when the player falls.
 - Score HUD, fall detection, movement lockout and automatic level restart.
@@ -24,9 +27,10 @@ Marketplace source assets are intentionally not stored in this public source rep
 ## Visual implementation notes
 
 - The Manzanito character uses its supplied idle, jump, fall, land, run and walk sequences through Unreal single-node animation playback. A separate Animation Blueprint is not required for this first integration pass.
-- Floating platforms use the Iceland plateau as their visual top and the eroded mountain mesh as the underside. The landing sensor remains independent from visual geometry.
-- GrassMat changes the plateau surface material. It does not create individual grass blades; foliage geometry can be added in a later art pass.
-- Meshes are fitted to a target size using asset bounds. Final scale, offset and material tuning must be visually checked in the Unreal Editor.
+- The sky-island backdrop is a separate actor spawned once by WorldGenerator. It uses hierarchical instanced static meshes for large decorative islands and a distant mountain silhouette layer.
+- GrassMat is reserved for decorative island tops. Small gameplay tiles are restored to the original simple cube visual.
+- The background actor follows vertical player progress to keep the distant scenery in view; its decorative meshes have collision disabled.
+- The environment setup preserves existing sky, sun, cloud, skylight and fog actors. Missing components are created at runtime.
 
 ## First editor setup
 
@@ -39,13 +43,14 @@ Marketplace source assets are intentionally not stored in this public source rep
 ## Important implementation notes
 
 - This repository contains C++ source and documentation, not the original Fab asset packages. Do not redistribute raw marketplace .uasset files in this public repository unless the applicable Fab license expressly permits it.
-- The imported asset integration has not been compiled or visually validated in an Unreal Editor session by the assistant. Check the first build and inspect the resulting character/platform scale in the editor before continuing.
-- Keep playable collision triggers independent from high-detail art meshes.
+- The changes are source-level integration only. They have not been compiled or visually validated inside the user's Unreal Editor session; the first local build is still required.
+- Volumetric clouds and real-time Sky Light capture can affect performance. If frame rate is too low, reduce cloud view/shadow sample scales or disable real-time Sky Light capture in the environment actor.
+- Keep playable collision triggers independent from decorative environment meshes.
 
 ## Next milestones
 
-1. Compile and play-test the first visual integration; adjust character scale/offset and island fit.
-2. Add a dedicated sky setup, volumetric clouds, lighting and foliage.
+1. Compile and visually inspect the separate sky-island backdrop in the Unreal Editor.
+2. Refine the decorative island composition, cloud density and light direction from an in-game camera screenshot.
 3. Refine animation transitions for the Doodle character.
 4. Add persistent high scores, pause/settings and progression.
 5. Expand into hazards, enemies, power-ups, bosses, biomes and additional game modes.

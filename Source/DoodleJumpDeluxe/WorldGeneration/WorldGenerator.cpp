@@ -2,7 +2,9 @@
 #include "Platforms/PlatformBase.h"
 #include "Platforms/SpringPlatform.h"
 #include "Pickups/CoinPickup.h"
+#include "SkyIslandBackdrop.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 AWorldGenerator::AWorldGenerator()
 {
@@ -16,7 +18,30 @@ AWorldGenerator::AWorldGenerator()
 void AWorldGenerator::BeginPlay()
 {
     Super::BeginPlay();
+    SpawnBackdropEnvironment();
     GenerateInitialPlatforms();
+}
+
+void AWorldGenerator::SpawnBackdropEnvironment()
+{
+    if (!GetWorld())
+    {
+        return;
+    }
+
+    // Only one distant environment actor is needed for the whole level.
+    for (TActorIterator<ASkyIslandBackdrop> It(GetWorld()); It; ++It)
+    {
+        return;
+    }
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    if (!GetWorld()->SpawnActor<ASkyIslandBackdrop>(GetActorTransform(), SpawnParameters))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("WorldGenerator: failed to create the sky-island backdrop."));
+    }
 }
 
 void AWorldGenerator::GenerateInitialPlatforms()
