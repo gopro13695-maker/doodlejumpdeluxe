@@ -31,13 +31,15 @@ void ADoodleHUD::DrawHUD()
         const FString RestartText = FString::Printf(TEXT("FINAL SCORE  %06d    RESTARTING..."), CurrentScore);
         FCanvasTextItem TitleItem(FVector2D(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.44f),
             FText::FromString(GameOverText), GEngine->GetLargeFont(), FLinearColor(1.0f, 0.72f, 0.28f));
-        TitleItem.Alignment = FVector2D(0.5f, 0.5f);
+        TitleItem.bCentreX = true;
+        TitleItem.bCentreY = true;
         TitleItem.EnableShadow(FLinearColor::Black);
         Canvas->DrawItem(TitleItem);
 
         FCanvasTextItem DetailItem(FVector2D(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.52f),
             FText::FromString(RestartText), GEngine->GetSmallFont(), FLinearColor::White);
-        DetailItem.Alignment = FVector2D(0.5f, 0.5f);
+        DetailItem.bCentreX = true;
+        DetailItem.bCentreY = true;
         Canvas->DrawItem(DetailItem);
     }
 }
