@@ -16,7 +16,14 @@ void ADoodleHUD::DrawHUD()
     FCanvasTextItem ScoreItem(FVector2D(42.0f, 34.0f), FText::FromString(ScoreText),
         GEngine->GetLargeFont(), FLinearColor::White);
     ScoreItem.EnableShadow(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
-    Canvas->DrawItem(ScoreItem);\n\n    const int32 BestScore = Character ? Character->GetHighScore() : 0;\n    const FString BestText = FString::Printf(TEXT("BEST  %06d"), BestScore);\n    FCanvasTextItem BestItem(FVector2D(42.0f, 68.0f), FText::FromString(BestText),\n        GEngine->GetSmallFont(), FLinearColor(1.0f, 0.82f, 0.42f));\n    BestItem.EnableShadow(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));\n    Canvas->DrawItem(BestItem);
+    Canvas->DrawItem(ScoreItem);
+
+    const int32 BestScore = Character ? Character->GetHighScore() : 0;
+    const FString BestText = FString::Printf(TEXT("BEST  %06d"), BestScore);
+    FCanvasTextItem BestItem(FVector2D(42.0f, 68.0f), FText::FromString(BestText),
+        GEngine->GetSmallFont(), FLinearColor(1.0f, 0.82f, 0.42f));
+    BestItem.EnableShadow(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
+    Canvas->DrawItem(BestItem);
 
     if (Character && Character->IsGameOver())
     {
