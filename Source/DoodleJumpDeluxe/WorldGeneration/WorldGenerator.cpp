@@ -1,5 +1,6 @@
 #include "WorldGenerator.h"
 #include "Platforms/PlatformBase.h"
+#include "Pickups/CoinPickup.h"
 #include "Engine/World.h"
 
 void AWorldGenerator::BeginPlay()
@@ -24,8 +25,16 @@ void AWorldGenerator::GenerateInitialPlatforms()
         const float X = FMath::Clamp(PreviousX + Step,
             GetActorLocation().X - HorizontalRange, GetActorLocation().X + HorizontalRange);
         const float Z = GetActorLocation().Z + Index * VerticalSpacing;
+        const FVector PlatformLocation(X, GetActorLocation().Y, Z);
         GetWorld()->SpawnActor<APlatformBase>(PlatformClass,
-            FTransform(FRotator::ZeroRotator, FVector(X, GetActorLocation().Y, Z)));
+            FTransform(FRotator::ZeroRotator, PlatformLocation));
+
+        if (CoinClass && Index > 0 && Index % 3 == 1)
+        {
+            const FVector CoinLocation(X, GetActorLocation().Y, Z + 150.0f);
+            GetWorld()->SpawnActor<ACoinPickup>(CoinClass,
+                FTransform(FRotator::ZeroRotator, CoinLocation));
+        }
         PreviousX = X;
     }
 }
