@@ -129,7 +129,8 @@ namespace
             return *Existing;
         }
 
-        TArray<FMaterialCacheEntry>& CachedEntries = MaterialCache.Add(Directory);
+        TArray<FMaterialCacheEntry> NewEntries;
+        TArray<FMaterialCacheEntry>& CachedEntries = MaterialCache.Add(Directory, MoveTemp(NewEntries));
         FAssetRegistryModule& RegistryModule =
             FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 
