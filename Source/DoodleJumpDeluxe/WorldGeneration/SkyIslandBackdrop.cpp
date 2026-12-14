@@ -130,8 +130,13 @@ void ASkyIslandBackdrop::BeginPlay()
         if (CloudDynamicMaterial)
         {
             // Explicitly request a substantial but still broken cloud field.
-            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Layout_GlobalCoverage"), 0.72f);
-            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.64f);
+            // Cloud type and coverage are RGBA controls: R=Stratocumulus,
+            // G=Altostratus, B=Cirrostratus, A=Nimbostratus.
+            CloudDynamicMaterial->SetVectorParameterValue(
+                TEXT("Layout_CloudType"), FLinearColor(1.0f, 0.58f, 0.0f, 0.0f));
+            CloudDynamicMaterial->SetVectorParameterValue(
+                TEXT("Layout_GlobalCoverage"), FLinearColor(0.78f, 0.52f, 0.18f, 0.0f));
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.68f);
             CloudDynamicMaterial->SetVectorParameterValue(
                 TEXT("Cloud_AlbedoColor"), FLinearColor(0.88f, 0.93f, 1.0f, 1.0f));
         }
