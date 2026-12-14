@@ -25,7 +25,7 @@ APlatformBase::APlatformBase()
     // pass through the island while travelling upward.
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));
     Trigger->SetupAttachment(SceneRoot);
-    Trigger->SetBoxExtent(FVector(108.0f, 68.0f, 8.0f));
+    Trigger->SetBoxExtent(FVector(140.0f, 96.0f, 10.0f));
     Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
     Trigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     Trigger->SetCollisionObjectType(ECC_WorldDynamic);
@@ -47,9 +47,10 @@ void APlatformBase::BuildIslandVisual()
     const int32 Seed = FMath::FloorToInt(Location.X * 0.17f + Location.Z * 0.53f + Location.Y * 0.11f);
 
     FFloatingIslandMeshData MeshData;
-    FloatingIslandMeshBuilder::Build(126.0f, 80.0f, 72.0f, Seed, 124, MeshData);
+    FloatingIslandMeshBuilder::Build(164.0f, 118.0f, 96.0f, Seed, 340, MeshData);
     FloatingIslandMeshBuilder::Apply(IslandMesh, MeshData,
         FloatingIslandMeshBuilder::LoadRockMaterial(),
+        FloatingIslandMeshBuilder::LoadTurfMaterial(),
         FloatingIslandMeshBuilder::LoadGrassMaterial());
 }
 
