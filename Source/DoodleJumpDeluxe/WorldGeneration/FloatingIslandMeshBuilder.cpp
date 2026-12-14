@@ -351,7 +351,7 @@ namespace FloatingIslandMeshBuilder
             const float BladeHeight = Random.FRandRange(RadiusX * 0.045f, RadiusX * 0.09f);
             const float BladeWidth = Random.FRandRange(RadiusX * 0.006f, RadiusX * 0.012f);
             const FVector Side(-FMath::Sin(Angle), FMath::Cos(Angle), 0.0f);
-            const FVector Lean(FMath::Cos(Angle + 0.7f), FMath::Sin(Angle + 0.7f), 0.0f)
+            const FVector Lean = FVector(FMath::Cos(Angle + 0.7f), FMath::Sin(Angle + 0.7f), 0.0f)
                 * Random.FRandRange(0.5f, RadiusX * 0.018f);
 
             const FLinearColor Color(
