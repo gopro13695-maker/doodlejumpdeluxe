@@ -67,7 +67,8 @@ void AWorldGenerator::GenerateInitialPlatforms()
 
     const float OriginX = GetActorLocation().X;
     const float OriginY = GetActorLocation().Y;
-    const float OriginZ = GetActorLocation().Z;
+    // Start the first landing island below the player's feet so the pawn does not begin inside its overlap trigger.
+    const float OriginZ = GetActorLocation().Z - 100.0f;
     const float EffectiveHorizontalRange = FMath::Max(HorizontalRange, 560.0f);
     PreviousPlatformX = OriginX;
 
