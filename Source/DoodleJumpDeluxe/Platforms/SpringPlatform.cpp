@@ -41,7 +41,7 @@ void ASpringPlatform::BeginPlay()
 
     if (SpringPad)
     {
-        SpringPad->SetMaterial(0, FloatingIslandMeshBuilder::LoadMetalMaterial());
+        SpringPad->SetMaterial(0, FloatingIslandMeshBuilder::LoadRedMaterial());
     }
 }
 
