@@ -41,8 +41,6 @@ void APlatformBase::BeginPlay()
     Super::BeginPlay();
     BuildIslandVisual();
 
-    // Ensure overlap state is current before the first gameplay tick.
-    Trigger->UpdateOverlaps();
 }
 
 void APlatformBase::Tick(float DeltaSeconds)
