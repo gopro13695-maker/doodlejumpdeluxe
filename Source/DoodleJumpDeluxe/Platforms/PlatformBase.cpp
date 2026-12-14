@@ -3,7 +3,7 @@
 #include "Characters/DoodleCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
-#include "FloatingIslandMeshBuilder.h"
+#include "WorldGeneration/FloatingIslandMeshBuilder.h"
 #include "ProceduralMeshComponent.h"
 
 APlatformBase::APlatformBase()
