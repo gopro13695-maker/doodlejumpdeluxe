@@ -23,6 +23,9 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
     TObjectPtr<UStaticMeshComponent> PlatformMesh;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+    TObjectPtr<UStaticMeshComponent> PlatformTop;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Platform")
     float BounceStrength = 1250.0f;
 

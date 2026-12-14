@@ -2,6 +2,7 @@
 #include "Characters/DoodleCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
 APlatformBase::APlatformBase()
@@ -22,6 +23,31 @@ APlatformBase::APlatformBase()
     // top sensor, so the character can pass upward through the platform.
     PlatformMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     PlatformMesh->SetGenerateOverlapEvents(false);
+
+    // A flat top surface restores the GrassMat look without placing a mountain
+    // mesh under every small gameplay platform.
+    PlatformTop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlatformTop"));
+    PlatformTop->SetupAttachment(PlatformMesh);
+    PlatformTop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    PlatformTop->SetGenerateOverlapEvents(false);
+    PlatformTop->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
+    if (PlaneMesh.Succeeded())
+    {
+        PlatformTop->SetStaticMesh(PlaneMesh.Object);
+    }
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> GrassMaterial(
+        TEXT("/Game/GrassMat/Materials/IM_GrassMat_Inst1.IM_GrassMat_Inst1"));
+    if (GrassMaterial.Succeeded())
+    {
+        PlatformTop->SetMaterial(0, GrassMaterial.Object);
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("PlatformBase: GrassMat material was not found; flat top uses the default engine material."));
+    }
 
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));
     Trigger->SetupAttachment(RootComponent);
