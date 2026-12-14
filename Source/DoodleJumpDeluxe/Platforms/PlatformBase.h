@@ -28,7 +28,7 @@ protected:
     TObjectPtr<UBoxComponent> Trigger;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Platform")
-    float BounceStrength = 1250.0f;
+    float BounceStrength = 1950.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Platform")
     bool bOneShot = false;
