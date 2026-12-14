@@ -17,8 +17,6 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "FloatingIslandMeshBuilder.h"
-#include "GameFramework/Pawn.h"
-#include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -26,8 +24,7 @@
 
 ASkyIslandBackdrop::ASkyIslandBackdrop()
 {
-    PrimaryActorTick.bCanEverTick = true;
-    PrimaryActorTick.TickInterval = 0.1f;
+    PrimaryActorTick.bCanEverTick = false;
 
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SceneRoot->SetMobility(EComponentMobility::Movable);
@@ -178,43 +175,6 @@ void ASkyIslandBackdrop::BeginPlay()
     BuildAtmosphere();
     BuildIslandInstances();
 
-    if (APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-    {
-        if (APawn* Player = PlayerController->GetPawn())
-        {
-            FollowPawn = Player;
-            InitialPlayerLocation = Player->GetActorLocation();
-        }
-    }
-}
-
-void ASkyIslandBackdrop::Tick(float DeltaSeconds)
-{
-    Super::Tick(DeltaSeconds);
-
-    if (!FollowPawn.IsValid())
-    {
-        if (APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-        {
-            if (APawn* Player = PlayerController->GetPawn())
-            {
-                FollowPawn = Player;
-                InitialPlayerLocation = Player->GetActorLocation();
-            }
-        }
-    }
-
-    if (!FollowPawn.IsValid())
-    {
-        return;
-    }
-
-    const FVector PlayerDelta = FollowPawn->GetActorLocation() - InitialPlayerLocation;
-
-    // Distant scenery moves slower than the player: this gives visible depth
-    // and parallax instead of pinning every tower to the camera.
-    const FVector FollowLocation = BaseLocation + FVector(PlayerDelta.X * 0.035f, 0.0f, PlayerDelta.Z * 0.10f);
-    SetActorLocation(FollowLocation);
 }
 
 void ASkyIslandBackdrop::BuildAtmosphere()
