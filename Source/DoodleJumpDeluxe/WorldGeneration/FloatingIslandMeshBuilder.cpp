@@ -355,9 +355,9 @@ namespace FloatingIslandMeshBuilder
                 * Random.FRandRange(0.5f, RadiusX * 0.018f);
 
             const FLinearColor Color(
-                Random.FRandRange(0.74f, 1.0f),
-                Random.FRandRange(0.82f, 1.0f),
-                Random.FRandRange(0.52f, 0.82f), 1.0f);
+                Random.FRandRange(0.34f, 0.52f),
+                Random.FRandRange(0.68f, 0.88f),
+                Random.FRandRange(0.12f, 0.28f), 1.0f);
 
             AddBlade(OutData.GrassBlades, Base, Side * BladeWidth, Lean, BladeHeight, Color);
 
@@ -430,10 +430,20 @@ namespace FloatingIslandMeshBuilder
         // This avoids accidentally selecting an unrelated dark landscape material
         // merely because its asset name contains a broad keyword such as "rock".
         UStaticMesh* RockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
+            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02")));
         if (RockMesh && RockMesh->GetStaticMaterials().Num() > 0)
         {
             CachedMaterial = RockMesh->GetMaterial(0);
+        }
+
+        if (!CachedMaterial.IsValid())
+        {
+            UStaticMesh* ErodedRockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticMesh::StaticClass(), nullptr,
+                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
+            if (ErodedRockMesh && ErodedRockMesh->GetStaticMaterials().Num() > 0)
+            {
+                CachedMaterial = ErodedRockMesh->GetMaterial(0);
+            }
         }
 
         if (!CachedMaterial.IsValid())
@@ -481,20 +491,19 @@ namespace FloatingIslandMeshBuilder
             TEXT("foliage"), TEXT("leaves"), TEXT("leaf")
         };
 
-        // The plateau mesh already carries the intended Iceland ground
-        // material and texture set. Reuse it first instead of guessing a
-        // landscape material by name (which can render black on a procedural mesh).
-        UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
-        if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
-        {
-            CachedMaterial = PlateauMesh->GetMaterial(0);
-        }
+        // Prefer an installed grass/moss ground material found in Iceland's
+        // material library. The plateau mesh's first material is only a fallback.
+        CachedMaterial = FindMaterial(
+            TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
 
         if (!CachedMaterial.IsValid())
         {
-            CachedMaterial = FindMaterial(
-                TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
+            UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
+            if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
+            {
+                CachedMaterial = PlateauMesh->GetMaterial(0);
+            }
         }
 
         if (!CachedMaterial.IsValid())
