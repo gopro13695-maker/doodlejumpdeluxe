@@ -56,9 +56,10 @@ void AWorldGenerator::GenerateInitialPlatforms()
     // Keep adjacent horizontal jumps within a practical range.
     const TArray<float> StarterRouteOffsets =
     {
-        0.0f, -380.0f, 210.0f, -350.0f, 280.0f, 620.0f,
-        110.0f, -420.0f, -30.0f, 570.0f, 140.0f, -480.0f,
-        40.0f, 610.0f, 170.0f, -390.0f, 80.0f, 520.0f
+        0.0f, -480.0f, 280.0f, -320.0f, 560.0f, 920.0f,
+        250.0f, -520.0f, -100.0f, 700.0f, 130.0f, -820.0f,
+        180.0f, 900.0f, -280.0f, -650.0f, 150.0f, 760.0f,
+        -500.0f, 420.0f, 30.0f, -690.0f
     };
 
     FRandomStream RouteRandom(RandomSeed);
@@ -95,7 +96,7 @@ void AWorldGenerator::GenerateInitialPlatforms()
         // Place four readable coin rewards along the opening route.
         if (CoinClass && (Index == 2 || Index == 7 || Index == 12 || Index == 16))
         {
-            const FVector CoinLocation(X, OriginY, Z + 150.0f);
+            const FVector CoinLocation(X, OriginY, Z + 210.0f);
             if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(
                 CoinClass, FTransform(FRotator::ZeroRotator, CoinLocation)))
             {
@@ -118,7 +119,7 @@ void AWorldGenerator::Tick(float DeltaSeconds)
     if (!Player) return;
 
     const float PlayerZ = Player->GetActorLocation().Z;
-    const float TargetTopZ = PlayerZ + 3200.0f;
+    const float TargetTopZ = PlayerZ + 4500.0f;
 
     while (NextPlatformZ < TargetTopZ)
     {
@@ -128,7 +129,7 @@ void AWorldGenerator::Tick(float DeltaSeconds)
     for (int32 Index = SpawnedActors.Num() - 1; Index >= 0; --Index)
     {
         AActor* Actor = SpawnedActors[Index];
-        if (!IsValid(Actor) || Actor->GetActorLocation().Z < PlayerZ - 2200.0f)
+        if (!IsValid(Actor) || Actor->GetActorLocation().Z < PlayerZ - 2600.0f)
         {
             if (IsValid(Actor)) Actor->Destroy();
             SpawnedActors.RemoveAtSwap(Index);
@@ -156,7 +157,7 @@ void AWorldGenerator::SpawnNextPlatform()
 
     if (CoinClass && RuntimeRandom.RandRange(0, 2) == 0)
     {
-        const FVector CoinLocation = Location + FVector(0.0f, 0.0f, 150.0f);
+        const FVector CoinLocation = Location + FVector(0.0f, 0.0f, 210.0f);
         if (AActor* Coin = GetWorld()->SpawnActor<ACoinPickup>(
             CoinClass, FTransform(FRotator::ZeroRotator, CoinLocation)))
         {
