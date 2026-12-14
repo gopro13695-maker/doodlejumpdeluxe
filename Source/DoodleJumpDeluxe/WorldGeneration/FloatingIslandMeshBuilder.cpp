@@ -289,7 +289,11 @@ namespace FloatingIslandMeshBuilder
         for (int32 Blade = 0; Blade < SafeBladeCount; ++Blade)
         {
             const float Angle = Random.FRandRange(0.0f, 2.0f * PI);
-            const float Radial = FMath::Sqrt(Random.FRand()) * 0.98f;
+            // Keep most tufts around the silhouette, with a smaller inner
+            // population so the turf reads as a lush island rather than a lawn.
+            const float Radial = Random.FRand() < 0.72f
+                ? Random.FRandRange(0.65f, 0.98f)
+                : FMath::Sqrt(Random.FRand()) * 0.78f;
             const float X = FMath::Cos(Angle) * RadiusX * 0.93f * Radial;
             const float Y = FMath::Sin(Angle) * RadiusY * 0.93f * Radial;
             const FVector Base(X, Y, 2.0f + Random.FRandRange(-0.5f, 1.2f));
@@ -461,6 +465,34 @@ namespace FloatingIslandMeshBuilder
         {
             CachedMaterial = LoadMetalMaterial();
         }
+        return CachedMaterial.Get();
+    }
+
+
+    UMaterialInterface* LoadWoodMaterial()
+    {
+        static TWeakObjectPtr<UMaterialInterface> CachedMaterial;
+        if (CachedMaterial.IsValid())
+        {
+            return CachedMaterial.Get();
+        }
+
+        const TArray<FString> Keywords =
+        {
+            TEXT("wood"), TEXT("timber"), TEXT("oak"), TEXT("plank")
+        };
+        CachedMaterial = FindMaterial(TEXT("/Game"), Keywords);
+        if (!CachedMaterial.IsValid())
+        {
+            CachedMaterial = LoadRockMaterial();
+        }
+
+        if (CachedMaterial.IsValid())
+        {
+            UE_LOG(LogTemp, Log, TEXT("FloatingIslandMeshBuilder: selected windmill wood material %s."),
+                *CachedMaterial->GetPathName());
+        }
+
         return CachedMaterial.Get();
     }
 
