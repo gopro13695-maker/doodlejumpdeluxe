@@ -22,6 +22,7 @@ ADoodleCharacter::ADoodleCharacter()
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 60.0f);
     GetCapsuleComponent()->SetGenerateOverlapEvents(true);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Overlap);
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->GravityScale = 1.55f;
@@ -30,6 +31,8 @@ ADoodleCharacter::ADoodleCharacter()
     Movement->MaxWalkSpeed = 900.0f;
     Movement->FallingLateralFriction = 2.9f;
     Movement->BrakingDecelerationFalling = 1850.0f;
+    Movement->bOrientRotationToMovement = false;
+    Movement->bUseControllerDesiredRotation = false;
     Movement->bConstrainToPlane = true;
     Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     Movement->bSnapToPlaneAtStart = true;
@@ -134,6 +137,7 @@ void ADoodleCharacter::BeginPlay()
 {
     Super::BeginPlay();
     HighestCameraZ = GetActorLocation().Z;
+    LockedActorYaw = GetActorRotation().Yaw;
 
     // Always create the distant environment when gameplay starts, even if
     // this particular level does not contain a WorldGenerator actor.
@@ -211,6 +215,13 @@ void ADoodleCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (bGameOver) return;
+
+    // Keep the camera heading fixed; horizontal input must not spin the world view.
+    const FRotator LockedRotation(0.0f, LockedActorYaw, 0.0f);
+    if (!GetActorRotation().Equals(LockedRotation, 0.05f))
+    {
+        SetActorRotation(LockedRotation);
+    }
 
     const float CurrentZ = GetActorLocation().Z;
     if (CurrentZ > HighestCameraZ + CameraDeadZone)
