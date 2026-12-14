@@ -23,12 +23,12 @@ ADoodleCharacter::ADoodleCharacter()
     GetCapsuleComponent()->SetGenerateOverlapEvents(true);
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
-    Movement->GravityScale = 1.75f;
+    Movement->GravityScale = 1.55f;
     Movement->AirControl = 0.95f;
-    Movement->MaxAcceleration = 4500.0f;
-    Movement->MaxWalkSpeed = 1350.0f;
-    Movement->FallingLateralFriction = 2.2f;
-    Movement->BrakingDecelerationFalling = 1350.0f;
+    Movement->MaxAcceleration = 6200.0f;
+    Movement->MaxWalkSpeed = 1650.0f;
+    Movement->FallingLateralFriction = 1.65f;
+    Movement->BrakingDecelerationFalling = 1100.0f;
     Movement->bConstrainToPlane = true;
     Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     Movement->bSnapToPlaneAtStart = true;
@@ -38,8 +38,8 @@ ADoodleCharacter::ADoodleCharacter()
     CharacterMesh->SetupAttachment(RootComponent);
     CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     CharacterMesh->SetGenerateOverlapEvents(false);
-    CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -60.0f));
-    CharacterMesh->SetRelativeScale3D(FVector(0.82f));
+    CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -66.0f));
+    CharacterMesh->SetRelativeScale3D(FVector(1.0f));
 
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> ManzanitoMesh(
         TEXT("/Game/Manzanito/SkeletalMeshes/SKM_Manzanito.SKM_Manzanito"));
@@ -116,14 +116,16 @@ ADoodleCharacter::ADoodleCharacter()
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 1120.0f;
-    CameraBoom->SetRelativeRotation(FRotator(-8.0f, -90.0f, 0.0f));
+    CameraBoom->TargetArmLength = 820.0f;
+    CameraBoom->SetRelativeRotation(FRotator(-14.0f, -90.0f, 0.0f));
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
-    CameraBoom->CameraLagSpeed = 6.0f;
+    CameraBoom->CameraLagSpeed = 8.0f;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
+    FollowCamera->bConstrainAspectRatio = true;
+    FollowCamera->AspectRatio = 0.90f;
 }
 
 void ADoodleCharacter::BeginPlay()
