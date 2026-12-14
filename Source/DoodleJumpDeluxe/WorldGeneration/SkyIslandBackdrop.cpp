@@ -56,10 +56,30 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     WindmillBladeInstances->SetCanEverAffectNavigation(false);
     WindmillBladeInstances->SetCastShadow(true);
 
+    NaturalMountainInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("NaturalMountainInstances"));
+    NaturalMountainInstances->SetupAttachment(SceneRoot);
+    NaturalMountainInstances->SetMobility(EComponentMobility::Movable);
+    NaturalMountainInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    NaturalMountainInstances->SetGenerateOverlapEvents(false);
+    NaturalMountainInstances->SetCanEverAffectNavigation(false);
+    NaturalMountainInstances->SetCastShadow(true);
+
+    CrestInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("CrestInstances"));
+    CrestInstances->SetupAttachment(SceneRoot);
+    CrestInstances->SetMobility(EComponentMobility::Movable);
+    CrestInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CrestInstances->SetGenerateOverlapEvents(false);
+    CrestInstances->SetCanEverAffectNavigation(false);
+    CrestInstances->SetCastShadow(true);
+
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(
         TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> IcelandMountainMesh(
+        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> IcelandCrestMesh(
+        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Crest.SM_Iceland_Crest"));
 
     if (CylinderMesh.Succeeded())
     {
@@ -69,6 +89,14 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     {
         TowerBlockInstances->SetStaticMesh(CubeMesh.Object);
         WindmillBladeInstances->SetStaticMesh(CubeMesh.Object);
+    }
+    if (IcelandMountainMesh.Succeeded())
+    {
+        NaturalMountainInstances->SetStaticMesh(IcelandMountainMesh.Object);
+    }
+    if (IcelandCrestMesh.Succeeded())
+    {
+        CrestInstances->SetStaticMesh(IcelandCrestMesh.Object);
     }
 
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> DefaultCloudMaterial(
@@ -389,6 +417,46 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     AddTower(FVector(4600.0f, -5200.0f, 900.0f), 2450.0f, 260.0f, false);
     AddTower(FVector(900.0f, -16600.0f, 9600.0f), 4700.0f, 420.0f, true);
     AddTower(FVector(-3600.0f, -18800.0f, 11200.0f), 3650.0f, 340.0f, false);
+
+    // Natural Iceland peaks sit behind the designed towers. Using the actual
+    // installed meshes adds irregular rock silhouettes and breaks the repeated
+    // cylindrical rhythm of the procedural ruins.
+    auto AddNaturalPeak = [](UHierarchicalInstancedStaticMeshComponent* Component,
+        const FVector& Center, float TargetWidth, float TargetDepth, float TargetHeight,
+        float Yaw)
+    {
+        if (!Component || !Component->GetStaticMesh())
+        {
+            return;
+        }
+
+        const FBoxSphereBounds Bounds = Component->GetStaticMesh()->GetBounds();
+        const FVector Extent = Bounds.BoxExtent;
+        if (Extent.X < KINDA_SMALL_NUMBER || Extent.Y < KINDA_SMALL_NUMBER ||
+            Extent.Z < KINDA_SMALL_NUMBER)
+        {
+            return;
+        }
+
+        const FVector Scale(
+            TargetWidth / (Extent.X * 2.0f),
+            TargetDepth / (Extent.Y * 2.0f),
+            TargetHeight / (Extent.Z * 2.0f));
+        const FRotator Rotation(0.0f, Yaw, 0.0f);
+        const FVector MeshLocation = Center - Rotation.RotateVector(Bounds.Origin * Scale);
+        Component->AddInstance(FTransform(Rotation, MeshLocation, Scale));
+    };
+
+    AddNaturalPeak(NaturalMountainInstances, FVector(-2650.0f, -8200.0f, 2450.0f), 2100.0f, 1800.0f, 3900.0f, 12.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(1850.0f, -10300.0f, 4050.0f), 2450.0f, 2100.0f, 4550.0f, 196.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-4200.0f, -14200.0f, 6350.0f), 2850.0f, 2300.0f, 5450.0f, 278.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(3600.0f, -16500.0f, 8450.0f), 2600.0f, 2200.0f, 5100.0f, 88.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-850.0f, -20700.0f, 11200.0f), 3200.0f, 2650.0f, 6200.0f, 320.0f);
+
+    AddNaturalPeak(CrestInstances, FVector(-3500.0f, -5350.0f, 850.0f), 1300.0f, 1150.0f, 2400.0f, 45.0f);
+    AddNaturalPeak(CrestInstances, FVector(2950.0f, -6900.0f, 2100.0f), 1500.0f, 1300.0f, 2850.0f, 128.0f);
+    AddNaturalPeak(CrestInstances, FVector(4250.0f, -11500.0f, 5150.0f), 1650.0f, 1400.0f, 3250.0f, 225.0f);
+    AddNaturalPeak(CrestInstances, FVector(-3450.0f, -17400.0f, 9900.0f), 1800.0f, 1550.0f, 3550.0f, 305.0f);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
