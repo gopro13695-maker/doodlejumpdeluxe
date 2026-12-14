@@ -1,6 +1,7 @@
 #include "DoodleCharacter.h"
 #include "Game/DoodleSaveGame.h"
 #include "WorldGeneration/SkyIslandBackdrop.h"
+#include "WorldGeneration/WorldGenerator.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -163,6 +164,37 @@ void ADoodleCharacter::BeginPlay()
         else
         {
             UE_LOG(LogTemp, Log, TEXT("DoodleCharacter: sky-island backdrop already exists."));
+        }
+
+        // The level map is not required to contain a manually placed generator.
+        // Create one at the player start when the map has none, so the opening
+        // route and the endless platform stream are always available.
+        bool bWorldGeneratorAlreadyExists = false;
+        for (TActorIterator<AWorldGenerator> It(World); It; ++It)
+        {
+            bWorldGeneratorAlreadyExists = true;
+            break;
+        }
+
+        if (!bWorldGeneratorAlreadyExists)
+        {
+            FActorSpawnParameters GeneratorSpawnParameters;
+            GeneratorSpawnParameters.SpawnCollisionHandlingOverride =
+                ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+            if (World->SpawnActor<AWorldGenerator>(
+                GetActorLocation(), FRotator::ZeroRotator, GeneratorSpawnParameters))
+            {
+                UE_LOG(LogTemp, Log, TEXT("DoodleCharacter: world generator spawned automatically."));
+            }
+            else
+            {
+                UE_LOG(LogTemp, Error, TEXT("DoodleCharacter: failed to spawn world generator."));
+            }
+        }
+        else
+        {
+            UE_LOG(LogTemp, Log, TEXT("DoodleCharacter: world generator already exists."));
         }
     }
 
