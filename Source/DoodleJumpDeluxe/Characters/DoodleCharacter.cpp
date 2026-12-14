@@ -24,11 +24,11 @@ ADoodleCharacter::ADoodleCharacter()
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->GravityScale = 1.55f;
-    Movement->AirControl = 0.95f;
-    Movement->MaxAcceleration = 6200.0f;
-    Movement->MaxWalkSpeed = 1650.0f;
-    Movement->FallingLateralFriction = 1.65f;
-    Movement->BrakingDecelerationFalling = 1100.0f;
+    Movement->AirControl = 0.78f;
+    Movement->MaxAcceleration = 3600.0f;
+    Movement->MaxWalkSpeed = 1100.0f;
+    Movement->FallingLateralFriction = 2.6f;
+    Movement->BrakingDecelerationFalling = 1650.0f;
     Movement->bConstrainToPlane = true;
     Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     Movement->bSnapToPlaneAtStart = true;
