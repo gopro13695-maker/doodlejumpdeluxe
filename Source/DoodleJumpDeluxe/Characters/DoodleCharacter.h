@@ -74,6 +74,7 @@ protected:
     int32 HighScore = 0;
 
     float HighestCameraZ = 0.0f;
+    float LockedActorYaw = 0.0f;
     UPROPERTY(EditDefaultsOnly, Category="Camera")
     float CameraDeadZone = 200.0f;
     UPROPERTY(EditDefaultsOnly, Category="Game")
