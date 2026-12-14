@@ -7,6 +7,7 @@
 class APawn;
 class UHierarchicalInstancedStaticMeshComponent;
 class UMaterialInterface;
+class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USceneComponent;
 
@@ -56,6 +57,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInterface> CloudVolumeMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> CloudDynamicMaterial;
 
     TWeakObjectPtr<APawn> FollowPawn;
     FVector BaseLocation = FVector::ZeroVector;

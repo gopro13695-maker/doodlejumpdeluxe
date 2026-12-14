@@ -20,6 +20,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -105,6 +106,10 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     {
         CloudVolumeMaterial = DefaultCloudMaterial.Object;
     }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SkyIslandBackdrop: default engine cloud material was not found by constructor helper."));
+    }
 }
 
 void ASkyIslandBackdrop::BeginPlay()
@@ -112,6 +117,30 @@ void ASkyIslandBackdrop::BeginPlay()
     Super::BeginPlay();
 
     BaseLocation = GetActorLocation();
+
+    if (!CloudVolumeMaterial)
+    {
+        CloudVolumeMaterial = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst"));
+    }
+
+    if (CloudVolumeMaterial)
+    {
+        CloudDynamicMaterial = UMaterialInstanceDynamic::Create(CloudVolumeMaterial, this);
+        if (CloudDynamicMaterial)
+        {
+            // Explicitly request a substantial but still broken cloud field.
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Layout_GlobalCoverage"), 0.72f);
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.64f);
+            CloudDynamicMaterial->SetVectorParameterValue(
+                TEXT("Cloud_AlbedoColor"), FLinearColor(0.88f, 0.93f, 1.0f, 1.0f));
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("SkyIslandBackdrop: required volumetric cloud material could not be loaded."));
+    }
+
     RockMaterial = FloatingIslandMeshBuilder::LoadRockMaterial();
     GrassMaterial = FloatingIslandMeshBuilder::LoadGrassMaterial();
 
@@ -179,7 +208,7 @@ void ASkyIslandBackdrop::Tick(float DeltaSeconds)
 
     // Distant scenery moves slower than the player: this gives visible depth
     // and parallax instead of pinning every tower to the camera.
-    const FVector FollowLocation = BaseLocation + FVector(PlayerDelta.X * 0.08f, 0.0f, PlayerDelta.Z * 0.18f);
+    const FVector FollowLocation = BaseLocation + FVector(PlayerDelta.X * 0.035f, 0.0f, PlayerDelta.Z * 0.10f);
     SetActorLocation(FollowLocation);
 }
 
@@ -333,32 +362,54 @@ void ASkyIslandBackdrop::BuildAtmosphere()
 
     if (CloudActor)
     {
+        CloudActor->SetActorLocation(FVector::ZeroVector);
+        CloudActor->SetActorRotation(FRotator::ZeroRotator);
+        CloudActor->SetActorHiddenInGame(false);
+
         UVolumetricCloudComponent* CloudComponent =
             Cast<UVolumetricCloudComponent>(CloudActor->GetComponentByClass(UVolumetricCloudComponent::StaticClass()));
 
         if (CloudComponent)
         {
-            // Always apply the engine's soft volumetric-cloud material and
-            // settings, including when the level already had a cloud actor.
-            if (CloudVolumeMaterial)
+            UMaterialInterface* ActiveCloudMaterial = CloudDynamicMaterial
+                ? Cast<UMaterialInterface>(CloudDynamicMaterial.Get())
+                : CloudVolumeMaterial.Get();
+
+            if (ActiveCloudMaterial)
             {
-                CloudComponent->SetMaterial(CloudVolumeMaterial);
+                CloudComponent->SetMaterial(ActiveCloudMaterial);
             }
 
-            // Cloud base at 25 m, with a broad layer above the route.
-            // Distances are in kilometres, as required by UVolumetricCloudComponent.
-            CloudComponent->SetLayerBottomAltitude(0.025f);
-            CloudComponent->SetLayerHeight(0.55f);
-            CloudComponent->SetTracingMaxDistance(55.0f);
-            CloudComponent->SetTracingStartMaxDistance(50.0f);
+            CloudComponent->SetMobility(EComponentMobility::Movable);
+            CloudComponent->SetVisibility(true, true);
+            CloudComponent->SetHiddenInGame(false, true);
+
+            // Cloud sea is deliberately a kilometre above the starter ground:
+            // near platforms remain clear, then the player rises above the layer.
+            // UE volumetric cloud layer distances are measured in kilometres.
+            CloudComponent->SetLayerBottomAltitude(1.05f);
+            CloudComponent->SetLayerHeight(0.95f);
+            CloudComponent->SetTracingMaxDistance(90.0f);
+            CloudComponent->SetTracingStartMaxDistance(90.0f);
             CloudComponent->SetTracingStartDistanceFromCamera(0.0f);
-            CloudComponent->SetGroundAlbedo(FColor(155, 170, 190));
-            CloudComponent->SetSkyLightCloudBottomOcclusion(0.42f);
-            CloudComponent->SetViewSampleCountScale(1.55f);
-            CloudComponent->SetShadowViewSampleCountScale(0.65f);
+            CloudComponent->SetGroundAlbedo(FColor(178, 190, 210));
+            CloudComponent->SetSkyLightCloudBottomOcclusion(0.35f);
+            CloudComponent->SetViewSampleCountScale(1.65f);
+            CloudComponent->SetShadowViewSampleCountScale(0.55f);
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             CloudComponent->SetRenderInMainPass(true);
+
+            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: volumetric cloud active. Material=%s Layer=1.05km+0.95km"),
+                ActiveCloudMaterial ? *ActiveCloudMaterial->GetPathName() : TEXT("NONE"));
         }
+        else
+        {
+            UE_LOG(LogTemp, Error, TEXT("SkyIslandBackdrop: AVolumetricCloud has no UVolumetricCloudComponent."));
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("SkyIslandBackdrop: failed to find or spawn AVolumetricCloud."));
     }
 
     ASkyLight* SkyLight = nullptr;
@@ -394,14 +445,14 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        Fog->SetFogDensity(0.0050f);
-        Fog->SetFogHeightFalloff(0.09f);
-        Fog->SetFogInscatteringColor(FLinearColor(0.56f, 0.70f, 0.94f));
-        Fog->SetDirectionalInscatteringColor(FLinearColor(0.98f, 0.86f, 0.69f));
-        Fog->SetFogMaxOpacity(0.86f);
-        Fog->SetStartDistance(5500.0f);
-        Fog->SetVolumetricFogStartDistance(5500.0f);
-        Fog->SetDirectionalInscatteringStartDistance(6500.0f);
+        Fog->SetFogDensity(0.0030f);
+        Fog->SetFogHeightFalloff(0.075f);
+        Fog->SetFogInscatteringColor(FLinearColor(0.60f, 0.74f, 0.96f));
+        Fog->SetDirectionalInscatteringColor(FLinearColor(1.0f, 0.84f, 0.66f));
+        Fog->SetFogMaxOpacity(0.82f);
+        Fog->SetStartDistance(18000.0f);
+        Fog->SetVolumetricFogStartDistance(12000.0f);
+        Fog->SetDirectionalInscatteringStartDistance(22000.0f);
         Fog->bEnableVolumetricFog = true;
     }
 }
@@ -417,22 +468,23 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     // Large silhouettes are deliberately offset so the playable islands stay readable.
     // Only a few medium and distant scenic islands frame the playable route.
     // Keep the near field clear so the camera never confuses decoration with landing platforms.
-    AddDecorativeIsland(FVector(-2100.0f, -6800.0f, -350.0f), 760.0f, 500.0f, 360.0f, 2101, 300);
-    AddDecorativeIsland(FVector(2200.0f, -9200.0f, 850.0f), 850.0f, 560.0f, 420.0f, 2102, 340);
-    AddDecorativeIsland(FVector(-3200.0f, -13800.0f, 2600.0f), 980.0f, 640.0f, 470.0f, 2103, 380);
-    AddDecorativeIsland(FVector(3200.0f, -17800.0f, 4400.0f), 1120.0f, 720.0f, 520.0f, 2104, 420);
-    AddDecorativeIsland(FVector(-1200.0f, -22200.0f, 6500.0f), 1280.0f, 820.0f, 620.0f, 2105, 480);
-    AddDecorativeIsland(FVector(3900.0f, -26600.0f, 8500.0f), 1160.0f, 760.0f, 560.0f, 2106, 430);
-    AddDecorativeIsland(FVector(-3550.0f, -31000.0f, 10800.0f), 1380.0f, 890.0f, 680.0f, 2107, 520);
-    AddDecorativeIsland(FVector(1800.0f, -35000.0f, 13000.0f), 1500.0f, 960.0f, 740.0f, 2108, 560);
+    // Decorative islands now sit hundreds of metres behind the landing route.
+    // Their silhouettes frame the camera rather than overlap the playable platforms.
+    AddDecorativeIsland(FVector(-2600.0f, -52000.0f, -450.0f), 900.0f, 590.0f, 420.0f, 3101, 360);
+    AddDecorativeIsland(FVector(3000.0f, -76000.0f, 950.0f), 1080.0f, 690.0f, 500.0f, 3102, 420);
+    AddDecorativeIsland(FVector(-3900.0f, -112000.0f, 2700.0f), 1280.0f, 820.0f, 600.0f, 3103, 480);
+    AddDecorativeIsland(FVector(3600.0f, -151000.0f, 4700.0f), 1440.0f, 920.0f, 690.0f, 3104, 520);
+    AddDecorativeIsland(FVector(-1500.0f, -194000.0f, 7200.0f), 1580.0f, 1010.0f, 760.0f, 3105, 580);
+    AddDecorativeIsland(FVector(4200.0f, -238000.0f, 9800.0f), 1700.0f, 1080.0f, 820.0f, 3106, 620);
+    AddDecorativeIsland(FVector(-3600.0f, -286000.0f, 12400.0f), 1850.0f, 1180.0f, 900.0f, 3107, 680);
 
     // Five separated architectural silhouettes replace the previous wall of pillars.
     // The first tower is the readable landmark; the rest fade into the cloud distance.
-    AddTower(FVector(2200.0f, -9200.0f, 900.0f), 2450.0f, 330.0f, true);
-    AddTower(FVector(-3200.0f, -13800.0f, 2700.0f), 1850.0f, 260.0f, false);
-    AddTower(FVector(3900.0f, -26600.0f, 8600.0f), 2350.0f, 295.0f, true);
-    AddTower(FVector(-3550.0f, -31000.0f, 10900.0f), 1850.0f, 245.0f, false);
-    AddTower(FVector(1800.0f, -35000.0f, 13100.0f), 2450.0f, 300.0f, true);
+    // Four landmark towers form a distant skyline; no towers sit beside the playable path.
+    AddTower(FVector(2300.0f, -86000.0f, 1500.0f), 6200.0f, 640.0f, true);
+    AddTower(FVector(-3650.0f, -138000.0f, 3900.0f), 4700.0f, 520.0f, false);
+    AddTower(FVector(4100.0f, -205000.0f, 7600.0f), 7600.0f, 760.0f, true);
+    AddTower(FVector(-4400.0f, -276000.0f, 11600.0f), 5600.0f, 590.0f, false);
 
     // Natural Iceland peaks sit behind the designed towers. Using the actual
     // installed meshes adds irregular rock silhouettes and breaks the repeated
@@ -464,14 +516,14 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     };
 
     // Natural Iceland peaks sit behind the ruins, not in the playable foreground.
-    AddNaturalPeak(NaturalMountainInstances, FVector(-4700.0f, -19500.0f, 3300.0f), 1850.0f, 1550.0f, 2850.0f, 12.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(3650.0f, -24600.0f, 5900.0f), 2100.0f, 1750.0f, 3300.0f, 196.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(-4250.0f, -31500.0f, 9100.0f), 2300.0f, 1900.0f, 3650.0f, 278.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(3900.0f, -37800.0f, 12400.0f), 2450.0f, 2050.0f, 3900.0f, 88.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -128000.0f, 3600.0f), 3100.0f, 2500.0f, 5200.0f, 12.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4100.0f, -192000.0f, 6900.0f), 3600.0f, 2900.0f, 6300.0f, 196.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-4850.0f, -258000.0f, 10300.0f), 4100.0f, 3300.0f, 7100.0f, 278.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -335000.0f, 14200.0f), 4500.0f, 3600.0f, 7600.0f, 88.0f);
 
-    AddNaturalPeak(CrestInstances, FVector(-3500.0f, -18200.0f, 3000.0f), 1000.0f, 900.0f, 1850.0f, 45.0f);
-    AddNaturalPeak(CrestInstances, FVector(2950.0f, -26000.0f, 6500.0f), 1150.0f, 1000.0f, 2150.0f, 128.0f);
-    AddNaturalPeak(CrestInstances, FVector(4250.0f, -33500.0f, 10400.0f), 1250.0f, 1050.0f, 2350.0f, 225.0f);
+    AddNaturalPeak(CrestInstances, FVector(-4100.0f, -105000.0f, 2600.0f), 1650.0f, 1400.0f, 3200.0f, 45.0f);
+    AddNaturalPeak(CrestInstances, FVector(3400.0f, -175000.0f, 6100.0f), 1900.0f, 1600.0f, 3750.0f, 128.0f);
+    AddNaturalPeak(CrestInstances, FVector(4700.0f, -245000.0f, 9600.0f), 2100.0f, 1750.0f, 4100.0f, 225.0f);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,

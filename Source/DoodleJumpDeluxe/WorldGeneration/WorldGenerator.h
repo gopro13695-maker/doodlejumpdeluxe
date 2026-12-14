@@ -36,7 +36,7 @@ protected:
     float VerticalSpacing = 460.0f;
 
     UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="0.0"))
-    float HorizontalRange = 1100.0f;
+    float HorizontalRange = 900.0f;
 
     UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="0.0", ClampMax="1.0"))
     float SpringPlatformChance = 0.12f;

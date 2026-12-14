@@ -24,11 +24,11 @@ ADoodleCharacter::ADoodleCharacter()
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->GravityScale = 1.55f;
-    Movement->AirControl = 0.78f;
-    Movement->MaxAcceleration = 3600.0f;
-    Movement->MaxWalkSpeed = 1100.0f;
-    Movement->FallingLateralFriction = 2.6f;
-    Movement->BrakingDecelerationFalling = 1650.0f;
+    Movement->AirControl = 0.68f;
+    Movement->MaxAcceleration = 2700.0f;
+    Movement->MaxWalkSpeed = 900.0f;
+    Movement->FallingLateralFriction = 2.9f;
+    Movement->BrakingDecelerationFalling = 1850.0f;
     Movement->bConstrainToPlane = true;
     Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     Movement->bSnapToPlaneAtStart = true;
@@ -39,7 +39,7 @@ ADoodleCharacter::ADoodleCharacter()
     CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     CharacterMesh->SetGenerateOverlapEvents(false);
     CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -66.0f));
-    CharacterMesh->SetRelativeScale3D(FVector(1.0f));
+    CharacterMesh->SetRelativeScale3D(FVector(1.12f));
 
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> ManzanitoMesh(
         TEXT("/Game/Manzanito/SkeletalMeshes/SKM_Manzanito.SKM_Manzanito"));
@@ -116,16 +116,17 @@ ADoodleCharacter::ADoodleCharacter()
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 820.0f;
-    CameraBoom->SetRelativeRotation(FRotator(-14.0f, -90.0f, 0.0f));
+    CameraBoom->TargetArmLength = 690.0f;
+    CameraBoom->SetRelativeRotation(FRotator(4.0f, -90.0f, 0.0f));
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
-    CameraBoom->CameraLagSpeed = 8.0f;
+    CameraBoom->CameraLagSpeed = 6.5f;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
     FollowCamera->bConstrainAspectRatio = true;
     FollowCamera->AspectRatio = 0.90f;
+    FollowCamera->SetFieldOfView(72.0f);
 }
 
 void ADoodleCharacter::BeginPlay()
