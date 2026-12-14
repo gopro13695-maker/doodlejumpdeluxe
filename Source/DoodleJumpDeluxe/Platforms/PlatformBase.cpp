@@ -43,10 +43,11 @@ APlatformBase::APlatformBase()
     if (GrassMaterial.Succeeded())
     {
         PlatformTop->SetMaterial(0, GrassMaterial.Object);
+        UE_LOG(LogTemp, Log, TEXT("PlatformBase: loaded GrassMat on %s."), *GrassMaterial.Object->GetPathName());
     }
     else
     {
-        UE_LOG(LogTemp, Warning, TEXT("PlatformBase: GrassMat material was not found; flat top uses the default engine material."));
+        UE_LOG(LogTemp, Error, TEXT("PlatformBase: GrassMat was not found at /Game/GrassMat/Materials/IM_GrassMat_Inst1."));
     }
 
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));

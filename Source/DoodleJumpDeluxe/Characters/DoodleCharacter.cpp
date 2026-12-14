@@ -1,11 +1,13 @@
 #include "DoodleCharacter.h"
 #include "Game/DoodleSaveGame.h"
+#include "WorldGeneration/SkyIslandBackdrop.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -127,6 +129,38 @@ void ADoodleCharacter::BeginPlay()
 {
     Super::BeginPlay();
     HighestCameraZ = GetActorLocation().Z;
+
+    // Always create the distant environment when gameplay starts, even if
+    // this particular level does not contain a WorldGenerator actor.
+    if (UWorld* World = GetWorld())
+    {
+        bool bBackdropAlreadyExists = false;
+        for (TActorIterator<ASkyIslandBackdrop> It(World); It; ++It)
+        {
+            bBackdropAlreadyExists = true;
+            break;
+        }
+
+        if (!bBackdropAlreadyExists)
+        {
+            FActorSpawnParameters SpawnParameters;
+            SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+            if (World->SpawnActor<ASkyIslandBackdrop>(
+                GetActorLocation(), GetActorRotation(), SpawnParameters))
+            {
+                UE_LOG(LogTemp, Log, TEXT("DoodleCharacter: sky-island backdrop spawned."));
+            }
+            else
+            {
+                UE_LOG(LogTemp, Error, TEXT("DoodleCharacter: failed to spawn sky-island backdrop."));
+            }
+        }
+        else
+        {
+            UE_LOG(LogTemp, Log, TEXT("DoodleCharacter: sky-island backdrop already exists."));
+        }
+    }
 
     if (UGameplayStatics::DoesSaveGameExist(TEXT("DoodleJumpDeluxe_Save"), 0))
     {
