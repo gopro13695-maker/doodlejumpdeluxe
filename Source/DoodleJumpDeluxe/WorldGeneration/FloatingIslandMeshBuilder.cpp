@@ -222,7 +222,7 @@ namespace FloatingIslandMeshBuilder
         AngularNoise.SetNum(Segments);
         for (int32 Segment = 0; Segment < Segments; ++Segment)
         {
-            AngularNoise[Segment] = Random.FRandRange(-0.035f, 0.035f);
+            AngularNoise[Segment] = Random.FRandRange(-0.055f, 0.055f);
         }
 
         for (int32 Ring = 0; Ring < RingCount; ++Ring)
@@ -348,8 +348,8 @@ namespace FloatingIslandMeshBuilder
             const float Y = FMath::Sin(Angle) * RadiusY * 0.93f * Radial;
             const FVector Base(X, Y, 2.0f + Random.FRandRange(-0.5f, 1.2f));
 
-            const float BladeHeight = Random.FRandRange(RadiusX * 0.045f, RadiusX * 0.09f);
-            const float BladeWidth = Random.FRandRange(RadiusX * 0.006f, RadiusX * 0.012f);
+            const float BladeHeight = Random.FRandRange(RadiusX * 0.075f, RadiusX * 0.145f);
+            const float BladeWidth = Random.FRandRange(RadiusX * 0.009f, RadiusX * 0.018f);
             const FVector Side(-FMath::Sin(Angle), FMath::Cos(Angle), 0.0f);
             const FVector Lean = FVector(FMath::Cos(Angle + 0.7f), FMath::Sin(Angle + 0.7f), 0.0f)
                 * Random.FRandRange(0.5f, RadiusX * 0.018f);
@@ -481,17 +481,20 @@ namespace FloatingIslandMeshBuilder
             TEXT("foliage"), TEXT("leaves"), TEXT("leaf")
         };
 
-        CachedMaterial = FindMaterial(
-            TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
+        // The plateau mesh already carries the intended Iceland ground
+        // material and texture set. Reuse it first instead of guessing a
+        // landscape material by name (which can render black on a procedural mesh).
+        UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
+        if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
+        {
+            CachedMaterial = PlateauMesh->GetMaterial(0);
+        }
 
         if (!CachedMaterial.IsValid())
         {
-            UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
-            if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
-            {
-                CachedMaterial = PlateauMesh->GetMaterial(0);
-            }
+            CachedMaterial = FindMaterial(
+                TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
         }
 
         if (!CachedMaterial.IsValid())
