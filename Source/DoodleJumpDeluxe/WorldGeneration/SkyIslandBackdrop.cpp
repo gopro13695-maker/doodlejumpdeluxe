@@ -218,8 +218,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
 
             const FBoxSphereBounds Bounds = Primitive->Bounds;
             const bool bLargeFootprint =
-                Bounds.BoxExtent.X > 1800.0f &&
-                Bounds.BoxExtent.Y > 1800.0f;
+                Bounds.BoxExtent.X > 1100.0f &&
+                Bounds.BoxExtent.Y > 1100.0f;
             const bool bBroadFlatSurface =
                 bLargeFootprint && Bounds.BoxExtent.Z < 1800.0f;
             const bool bLargeNamedSurface =
@@ -230,9 +230,12 @@ void ASkyIslandBackdrop::BuildAtmosphere()
                 ActorName.Contains(TEXT("landscape")) &&
                 Bounds.BoxExtent.X > 500.0f &&
                 Bounds.BoxExtent.Y > 500.0f;
+            // Main's template terrain can be a tall, uneven mesh rather than a thin plane.
+            // Hide broad pre-existing level geometry; the runtime platforms and backdrop
+            // are spawned after this pass and are not affected.
             const bool bLargeStarterTerrain =
-                bLargeFootprint && Bounds.BoxExtent.Z < 5000.0f;
-            const bool bBelowStart = Bounds.Origin.Z < BaseLocation.Z + 9000.0f;
+                bLargeFootprint && Bounds.BoxExtent.Z < 30000.0f;
+            const bool bBelowStart = Bounds.Origin.Z < BaseLocation.Z + 20000.0f;
 
             if (bBelowStart &&
                 (bBroadFlatSurface || bLargeNamedSurface || bLargeLandscapeActor || bLargeStarterTerrain))
