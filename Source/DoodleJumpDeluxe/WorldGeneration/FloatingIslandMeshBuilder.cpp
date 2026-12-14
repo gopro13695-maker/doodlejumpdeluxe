@@ -438,7 +438,7 @@ namespace FloatingIslandMeshBuilder
 
         if (!CachedMaterial.IsValid())
         {
-            UStaticMesh* ErodedRockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticMesh::StaticClass(), nullptr,
+            UStaticMesh* ErodedRockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
                 TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
             if (ErodedRockMesh && ErodedRockMesh->GetStaticMaterials().Num() > 0)
             {
