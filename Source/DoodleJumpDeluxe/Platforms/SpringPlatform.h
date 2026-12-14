@@ -14,6 +14,7 @@ class DOODLEJUMPDELUXE_API ASpringPlatform : public APlatformBase
 
 public:
     ASpringPlatform();
+    virtual void BeginPlay() override;
 
 protected:
     UPROPERTY(VisibleAnywhere, Category="Spring")
