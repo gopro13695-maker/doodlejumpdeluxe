@@ -30,8 +30,9 @@ ACoinPickup::ACoinPickup()
         CoinMesh->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
 
         CoinEmblem->SetStaticMesh(CylinderMesh.Object);
-        CoinEmblem->SetRelativeScale3D(FVector(0.23f, 0.23f, 0.06f));
-        CoinEmblem->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
+        CoinEmblem->SetRelativeScale3D(FVector(0.55f, 0.55f, 1.3f));
+        // Inherit the parent coin face rotation so the relief remains flush.
+        CoinEmblem->SetRelativeRotation(FRotator::ZeroRotator);
     }
 }
 

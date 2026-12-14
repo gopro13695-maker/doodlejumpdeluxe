@@ -1,70 +1,57 @@
-# Графическая интеграция — Doodle Jump Deluxe
+# Doodle Jump Deluxe — графика по референсу
 
-Эта версия разделяет игровую геометрию и дальнее окружение. Исходные Fab-файлы не копируются в публичный GitHub-репозиторий.
+Целевой стиль: Premium Stylized Realism. Вдохновение: парящие острова с густой травой, округлой многослойной каменной основой, высокими руинами, облачным морем и тёплым боковым солнцем.
 
-## Персонаж Manzanito
+## Игровые островки
 
-- Skeletal Mesh: /Game/Manzanito/SkeletalMeshes/SKM_Manzanito
-- Physics Asset: /Game/Manzanito/Physics/PH_Manzanito
-- Idle: /Game/Manzanito/Animations/AS_Idle
-- Jump: /Game/Manzanito/Animations/AS_Jump
-- Fall loop: /Game/Manzanito/Animations/AS_Fall_Loop
-- Land: /Game/Manzanito/Animations/AS_Land
-- Run: /Game/Manzanito/Animations/AS_Run_Fwd
-- Walk: /Game/Manzanito/Animations/AS_Walk_Fwd
-- Walk in place: /Game/Manzanito/Animations/AS_Walk_InPlace
+Каждая игровая платформа создаётся как процедурная модель из трёх material sections:
 
-Персонаж использует Animation Sequence в режиме Animation Single Node. Отдельный Animation Blueprint для этой схемы не требуется. Последовательности должны быть совместимы со скелетом модели Manzanito.
+1. **Rock body** — округлая, слегка асимметричная каменная основа с несколькими слоями профиля, UV-развёрткой и текстурой камня из Iceland Environment.
+2. **Turf cap** — неровная верхняя поверхность отдельной секцией, материал /Game/GrassMat/Materials/IM_GrassMat_Inst1.
+3. **Grass blades** — отдельная геометрия травинок, а не только зелёный материал на плоскости.
 
-## Игровые платформы — отдельно
+Габариты игровой платформы — примерно 252 × 160 см по внешнему контуру. Декоративная геометрия не имеет коллизии.
 
-- Игровая плитка снова использует исходный /Engine/BasicShapes/Cube.
-- PlatformBase сохраняет старую тонкую верхнюю overlap-зону.
-- Визуальный куб не блокирует движение.
-- Камни и GrassMat не назначаются игровым плиткам.
-- Пружинная площадка использует исходную высоту пружины, рассчитанную относительно старого куба.
+LandingTrigger — отдельная тонкая overlap-зона возле верхней поверхности. Она игнорирует все каналы кроме Pawn и срабатывает только при движении персонажа вниз. Это сохраняет прохождение снизу вверх и отскок при посадке.
 
-## Дальнее окружение — отдельный актор
+## Пружина и монеты
 
-ASkyIslandBackdrop создаётся один раз из WorldGenerator, а не один раз на каждую платформу.
+- Пружина имеет процедурную спиральную геометрию, отдельную верхнюю площадку и собственную высоту триггера.
+- Монета сохраняет вращение, получает лицевой рельеф и ищет подходящий материал Gold/Coin/Bronze/Brass/Metal среди установленных ресурсов. При отсутствии gold-материала используется metal fallback.
 
-Используемые ассеты Iceland Environment:
+## Фоновая сцена
 
-- Верхушки больших декоративных островов: /Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01
-- Скальные основания: /Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain
-- Дальний горный слой: /Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02
+ASkyIslandBackdrop создаётся один раз при старте игры.
 
-Материал GrassMat используется только на больших декоративных верхушках:
+- Шесть крупных декоративных островов с тем же трёхслойным мешем, но увеличенными размерами.
+- Дальние каменные башни с поясами, разрушенными зубцами и несколькими силуэтами ветряков.
+- Все декорации не участвуют в коллизиях и не влияют на игровые прыжки.
+- Фон движется по вертикали медленнее игрока, чтобы создать параллакс.
 
-- /Game/GrassMat/Materials/IM_GrassMat_Inst1
+Атмосферный слой использует Sky Atmosphere, Volumetric Clouds, Sky Light, Directional Light и Exponential Height Fog. Уже размещённые на карте акторы не заменяются.
 
-Декоративные острова используют Hierarchical Instanced Static Mesh, не имеют коллизии и следуют за вертикальным прогрессом игрока для эффекта дальнего параллакса. Они не влияют на приземление и генерацию игровых платформ.
+## Пути установленных ресурсов
 
-## Небо и атмосфера
+- Grass Material: /Game/GrassMat/Materials/IM_GrassMat_Inst1
+- Rock Mesh/Material fallback: /Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain
+- Material search root: /Game/Iceland_Environment/Materials
+- Manzanito Mesh: /Game/Manzanito/SkeletalMeshes/SKM_Manzanito
+- Manzanito Physics Asset: /Game/Manzanito/Physics/PH_Manzanito
+- Manzanito animations: /Game/Manzanito/Animations/AS_Idle, AS_Jump, AS_Fall_Loop, AS_Land, AS_Run_Fwd, AS_Walk_Fwd, AS_Walk_InPlace
 
-Если соответствующих акторов ещё нет на уровне, код создаёт:
+Материал камня автоматически выбирается по именам stone, rock, eroded, moss, mountain, cliff и dirt внутри Iceland Environment Materials. Если поиск не находит материал, используется первый материал меша SM_Iceland_Eroded_Mountain.
 
-- Sky Atmosphere;
-- Directional Light с Atmosphere Sun Light;
-- Volumetric Cloud с engine-материалом /Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst;
-- Sky Light с real-time capture;
-- Exponential Height Fog для дальней дымки.
+## Установка и проверка
 
-Уже размещённые на карте sky/light/fog actors не заменяются. При наличии существующего Directional Light ему включается роль Atmosphere Sun Light только в том случае, если на уровне ещё нет такого источника.
+1. Закрой Unreal Engine.
+2. В Visual Studio выбери feature/github-release-auto-updater.
+3. Выполни Git → Получить, затем Git → Извлечь.
+4. Убедись, что ProceduralMeshComponent включён (он прописан в .uproject).
+5. Если Visual Studio использует старые метаданные проекта, закрой её, в Проводнике нажми правой кнопкой на .uproject и выбери Generate Visual Studio project files.
+6. Собери DoodleJumpDeluxeEditor / Development / Win64 и запусти через F5.
+7. Проверь обычный остров, пружину, монету, дальние башни и облака.
+8. Проверь, что персонаж проходит сквозь остров снизу, а при падении приземляется сверху.
 
-## Проверка после получения изменений
+## Что пока не заявляется как завершённое
 
-1. Закрой Unreal Editor.
-2. В Visual Studio выбери feature/github-release-auto-updater, затем выполни Git → Получить и Git → Извлечь.
-3. Собери проект в конфигурации Development / Win64 и открой редактор через F5.
-4. Запусти игровую карту.
-5. Убедись, что маленькие платформы остались простыми плитками, а большие острова находятся отдельно, на дальнем плане.
-6. Проверь, что видны небо, облачный слой и атмосферная дымка.
-7. Проверь, что механика прохождения снизу, приземления сверху и отскока осталась прежней.
-8. Проверь масштаб Manzanito и переходы Idle → Jump → Fall → Land.
-
-## Важно о Fab и GitHub
-
-В репозитории есть C++-код и документация, но нет бинарных исходных пакетов Fab и локальной карты Content. Ассеты должны быть установлены через Fab в проекте по указанным путям. Не добавляй marketplace .uasset, .uexp и .ubulk в публичный репозиторий, если лицензия прямо не разрешает их распространение.
-
-Кодовая интеграция ещё должна пройти локальную компиляцию и визуальную проверку внутри Unreal Engine 5.9; GitHub сам по себе не подтверждает результат рендеринга в редакторе.
+Код генерирует mesh sections в рантайме; геометрия ещё не запечена в Static Mesh .uasset. Итоговый рендер, качество найденных текстур и масштаб нужно проверить на локальной сборке Unreal Engine 5.9. До такой проверки интеграция считается готовой к тестированию, но не финально утверждённой.

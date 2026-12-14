@@ -1,56 +1,52 @@
 # Doodle Jump Deluxe
 
-A from-scratch Unreal Engine 5.9 C++ vertical platformer.
+Unreal Engine 5.9 C++ vertical platformer.
 
-## Current visual integration
+## Visual direction
 
-This branch can use locally installed Fab assets when present:
+The target art direction is premium stylized realism: cute readable gameplay characters, small mossy floating rock islands, warm sunlight, high-altitude clouds, and distant fantasy stone ruins.
 
-- Manzanito: skeletal mesh, physics asset and seven animation sequences.
-- Iceland Environment: large decorative floating islands and a distant mountain layer, created once by the separate sky-island backdrop actor.
-- GrassMat: applied only to the large decorative island tops. It is not assigned to the small gameplay tiles.
-- Unreal Engine sky system: Sky Atmosphere, an atmosphere-enabled sun light, Volumetric Clouds using the engine cloud material, Sky Light and distance fog are created only when the level does not already contain them.
+### Floating gameplay islands
 
-Gameplay platforms remain small, simple tiles. Their visual mesh and top-only landing trigger are separate from the distant island scenery. Decorative islands have no collision and are not spawned once per gameplay platform.
+- Every gameplay platform is now a procedural floating-island mesh with three separate sections: irregular rock body, uneven grass cap, and actual grass blade geometry.
+- The rock section uses a suitable installed material discovered under /Game/Iceland_Environment/Materials; the Iceland eroded mountain mesh material is the fallback.
+- The turf and blade sections use /Game/GrassMat/Materials/IM_GrassMat_Inst1.
+- The decorative mesh has no collision. The landing sensor is a separate thin overlap box, preserving one-way upward passage and downward bounce.
+- Spring platforms have a procedural helix coil and a separate landing pad.
 
-Marketplace source assets are intentionally not stored in this public source repository. Install them through Fab in the project using the original content paths documented in Docs/ART_INTEGRATION_RU.md.
+### Background world
 
-## Gameplay foundation
+- ASkyIslandBackdrop creates large floating islands using the same mesh builder, but with larger proportions and more grass geometry.
+- Distant stone towers, broken battlements and a few windmill silhouettes create the ruined-fantasy skyline.
+- Sky Atmosphere, Volumetric Clouds, Sky Light, a warm directional sun and atmospheric fog are created only when the level does not already contain them.
+- The backdrop follows player movement at a slower vertical rate to create parallax.
 
-- C++ character pawn with camera-relative horizontal controls.
-- Increased horizontal movement cap to 850 uu/s and stronger acceleration, while retaining air braking.
-- One-way platform landing: visual gameplay tiles have no blocking collision; a thin top-surface overlap sensor triggers the bounce.
-- Seeded endless platform generation, optional spring platforms and coin pickups.
-- Camera follows upward progress without scrolling down when the player falls.
-- Score HUD, fall detection, movement lockout and automatic level restart.
+### Existing assets
 
-## Visual implementation notes
+- Manzanito skeletal mesh, Physics Asset and seven animation sequences are loaded from their existing /Game/Manzanito paths.
+- Iceland Environment supplies the stone material and texture library.
+- GrassMat supplies the grass surface material.
+- The coin uses the best available gold/bronze/metal material discovered under /Game, with metal fallback.
 
-- The Manzanito character uses its supplied idle, jump, fall, land, run and walk sequences through Unreal single-node animation playback. A separate Animation Blueprint is not required for this first integration pass.
-- The sky-island backdrop is a separate actor spawned once by WorldGenerator. It uses hierarchical instanced static meshes for large decorative islands and a distant mountain silhouette layer.
-- GrassMat is reserved for decorative island tops. Small gameplay tiles are restored to the original simple cube visual.
-- The background actor follows vertical player progress to keep the distant scenery in view; its decorative meshes have collision disabled.
-- The environment setup preserves existing sky, sun, cloud, skylight and fog actors. Missing components are created at runtime.
+## Build requirements
 
-## First editor setup
+- Unreal Engine 5.9
+- Visual Studio 2022 with the Game development with C++ workload
+- The built-in ProceduralMeshComponent plugin (enabled in DoodleJumpDeluxe.uproject)
+- Fab content installed in the project at the paths documented in Docs/ART_INTEGRATION_RU.md
 
-1. Install Unreal Engine 5.9 and Visual Studio 2022 with the Game development with C++ workload.
-2. Clone branch feature/github-release-auto-updater.
-3. Install the optional Fab assets listed in Docs/ART_INTEGRATION_RU.md into the project with their original /Game paths.
-4. Generate Visual Studio project files from DoodleJumpDeluxe.uproject.
-5. Build and launch the editor target, then open the saved gameplay map and press Play.
+## First local validation
 
-## Important implementation notes
+1. Close Unreal Editor.
+2. Update branch feature/github-release-auto-updater.
+3. Regenerate project files if Visual Studio reports stale project metadata.
+4. Build DoodleJumpDeluxeEditor, Development, Win64.
+5. Launch with F5, start the gameplay map and inspect a normal platform, a spring platform, the coin, and the distant skyline.
+6. Confirm that the thin landing trigger still permits upward pass-through and bounces on descent.
 
-- This repository contains C++ source and documentation, not the original Fab asset packages. Do not redistribute raw marketplace .uasset files in this public repository unless the applicable Fab license expressly permits it.
-- The changes are source-level integration only. They have not been compiled or visually validated inside the user's Unreal Editor session; the first local build is still required.
-- Volumetric clouds and real-time Sky Light capture can affect performance. If frame rate is too low, reduce cloud view/shadow sample scales or disable real-time Sky Light capture in the environment actor.
-- Keep playable collision triggers independent from decorative environment meshes.
+## Important limits
 
-## Next milestones
-
-1. Compile and visually inspect the separate sky-island backdrop in the Unreal Editor.
-2. Refine the decorative island composition, cloud density and light direction from an in-game camera screenshot.
-3. Refine animation transitions for the Doodle character.
-4. Add persistent high scores, pause/settings and progression.
-5. Expand into hazards, enemies, power-ups, bosses, biomes and additional game modes.
+- Marketplace .uasset files are not included in this public source repository. Install them through Fab and keep the original licenses.
+- The source integration has not been compiled or visually inspected inside the user's local Unreal Editor session. The user must run the first local build and review a gameplay screenshot before the art can be called final.
+- ProceduralMeshComponent is an Unreal Engine runtime plugin. Geometry is generated at play time; it is not baked into reusable static .uasset meshes.
+- If the scanned material folder does not contain a suitable rock material, the builder falls back to the material assigned to SM_Iceland_Eroded_Mountain.
