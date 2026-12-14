@@ -88,6 +88,16 @@ void ASkyIslandBackdrop::BeginPlay()
     {
         TowerCylinderInstances->SetMaterial(0, RockMaterial);
         TowerBlockInstances->SetMaterial(0, RockMaterial);
+    }
+
+    // Windmill sails should read as timber against the stone towers.
+    UMaterialInterface* WoodMaterial = FloatingIslandMeshBuilder::LoadWoodMaterial();
+    if (WoodMaterial)
+    {
+        WindmillBladeInstances->SetMaterial(0, WoodMaterial);
+    }
+    else if (RockMaterial)
+    {
         WindmillBladeInstances->SetMaterial(0, RockMaterial);
     }
 
@@ -187,11 +197,20 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             SunLight->GetComponent()->SetMobility(EComponentMobility::Movable);
         }
     }
-    else if (!bHasAtmosphereSun && SunLight->GetComponent())
+    else if (SunLight && SunLight->GetComponent())
     {
-        // Preserve the level's existing light direction and intensity.
-        SunLight->GetComponent()->SetAtmosphereSunLight(true);
-        SunLight->GetComponent()->SetAtmosphereSunLightIndex(0);
+        // Preserve the authored sun direction and exposure while enabling
+        // atmospheric and cloud interaction for the fantasy sky.
+        UDirectionalLightComponent* Light = SunLight->GetComponent();
+        if (!bHasAtmosphereSun)
+        {
+            Light->SetAtmosphereSunLight(true);
+            Light->SetAtmosphereSunLightIndex(0);
+        }
+        Light->bCastCloudShadows = true;
+        Light->bCastShadowsOnClouds = true;
+        Light->bCastShadowsOnAtmosphere = true;
+        Light->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f));
     }
 
     bool bCreatedCloud = false;
@@ -222,10 +241,11 @@ void ASkyIslandBackdrop::BuildAtmosphere()
 
             if (bCreatedCloud)
             {
-                CloudComponent->SetLayerBottomAltitude(0.65f);
-                CloudComponent->SetLayerHeight(2.4f);
-                CloudComponent->SetViewSampleCountScale(0.8f);
-                CloudComponent->SetShadowViewSampleCountScale(0.45f);
+                // A broad, soft cloud bank sits below the upper play space.
+                CloudComponent->SetLayerBottomAltitude(0.35f);
+                CloudComponent->SetLayerHeight(2.8f);
+                CloudComponent->SetViewSampleCountScale(0.95f);
+                CloudComponent->SetShadowViewSampleCountScale(0.55f);
                 CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             }
         }
@@ -293,10 +313,13 @@ void ASkyIslandBackdrop::BuildIslandInstances()
 
     // Ancient stone towers form the recognizable background silhouette.
     AddTower(FVector(1450.0f, -4100.0f, 230.0f), 1750.0f, 185.0f, true);
+    AddTower(FVector(-2200.0f, -5100.0f, 1050.0f), 1420.0f, 138.0f, false);
     AddTower(FVector(-1950.0f, -6900.0f, 1760.0f), 2120.0f, 170.0f, false);
     AddTower(FVector(2850.0f, -8750.0f, 3150.0f), 2580.0f, 220.0f, true);
     AddTower(FVector(-3450.0f, -10500.0f, 4400.0f), 1860.0f, 155.0f, false);
     AddTower(FVector(900.0f, -13900.0f, 6300.0f), 2950.0f, 245.0f, true);
+    AddTower(FVector(3600.0f, -16100.0f, 7600.0f), 2050.0f, 180.0f, false);
+    AddTower(FVector(-1450.0f, -18400.0f, 9800.0f), 2750.0f, 220.0f, true);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
@@ -333,8 +356,6 @@ void ASkyIslandBackdrop::AddTower(const FVector& Location, float Height,
         return;
     }
 
-    // Basic cylinder is 100 cm high and 100 cm wide. Repeated stone courses
-    // create a tapered medieval tower with projecting belts and a broken top.
     auto AddCylinder = [this](const FVector& Center, float R, float H)
     {
         const FVector Scale(R / 50.0f, R / 50.0f, H / 100.0f);
@@ -346,44 +367,97 @@ void ASkyIslandBackdrop::AddTower(const FVector& Location, float Height,
         TowerBlockInstances->AddInstance(FTransform(Rotation, Center, Scale));
     };
 
-    AddCylinder(Location + FVector(0.0f, 0.0f, 24.0f), Radius * 1.48f, 48.0f);
-    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.52f), Radius * 0.84f, Height);
-    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.22f), Radius * 1.08f, 34.0f);
-    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.48f), Radius * 1.05f, 27.0f);
-    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.74f), Radius * 1.07f, 30.0f);
-    AddCylinder(Location + FVector(0.0f, 0.0f, Height), Radius * 1.22f, 42.0f);
+    // Narrow stone core sits behind hand-laid courses. It keeps the tower
+    // visually solid while the larger outer blocks break up the smooth shape.
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.50f), Radius * 0.66f, Height);
+    AddCylinder(Location + FVector(0.0f, 0.0f, 18.0f), Radius * 1.18f, 42.0f);
 
-    // Broken battlements; each tower gets a slightly different count/spacing.
-    const int32 BattlementCount = 8;
+    const int32 CourseCount = FMath::Clamp(FMath::RoundToInt(Height / 165.0f), 8, 16);
+    const int32 BlocksPerCourse = 12;
+    const float CourseHeight = Height / static_cast<float>(CourseCount);
+    const float WallDepth = Radius * 0.30f;
+    FRandomStream MasonryRandom(FMath::FloorToInt(Location.X * 0.37f + Location.Y * 0.13f + Height));
+
+    // Individual stone blocks, staggered from course to course, create the
+    // layered medieval masonry visible in the reference instead of a bare tube.
+    for (int32 Course = 0; Course < CourseCount; ++Course)
+    {
+        const float CourseFraction = (static_cast<float>(Course) + 0.5f) / CourseCount;
+        const float WallRadius = Radius * (0.82f - 0.045f * CourseFraction);
+        const float CourseZ = (static_cast<float>(Course) + 0.5f) * CourseHeight;
+        const float CourseOffset = (Course % 2 == 0) ? 0.0f : PI / BlocksPerCourse;
+
+        for (int32 Block = 0; Block < BlocksPerCourse; ++Block)
+        {
+            const float Angle = 2.0f * PI * Block / BlocksPerCourse + CourseOffset;
+            const float Jitter = MasonryRandom.FRandRange(-2.0f, 2.0f);
+            const float TangentialWidth = (2.0f * PI * WallRadius / BlocksPerCourse)
+                * MasonryRandom.FRandRange(0.84f, 0.94f);
+            const float BlockHeight = CourseHeight * MasonryRandom.FRandRange(0.68f, 0.82f);
+            const float RadialCenter = WallRadius + WallDepth * 0.08f;
+            const FVector Center = Location + FVector(
+                FMath::Cos(Angle) * RadialCenter,
+                FMath::Sin(Angle) * RadialCenter,
+                CourseZ + Jitter);
+
+            const FRotator Rotation(0.0f,
+                FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
+            AddBlock(Center, Rotation,
+                FVector(TangentialWidth / 100.0f, WallDepth / 100.0f, BlockHeight / 100.0f));
+        }
+    }
+
+    // Projecting circular belts and balconies give each tower readable tiers.
+    const float LedgeLevels[] = { 0.22f, 0.48f, 0.74f, 1.0f };
+    for (float Level : LedgeLevels)
+    {
+        const float LedgeRadius = Radius * (Level > 0.95f ? 1.08f : 1.01f);
+        const float LedgeHeight = Level > 0.95f ? 48.0f : 26.0f;
+        AddCylinder(Location + FVector(0.0f, 0.0f, Height * Level),
+            LedgeRadius, LedgeHeight);
+    }
+
+    // Broken battlements sit above the top coping; their spacing is deliberately
+    // imperfect so the skyline feels like old ruins rather than a smooth kit.
+    const int32 BattlementCount = 10;
     for (int32 Index = 0; Index < BattlementCount; ++Index)
     {
         const float Angle = 2.0f * PI * Index / BattlementCount;
-        const FVector Offset(FMath::Cos(Angle) * Radius * 1.04f,
-            FMath::Sin(Angle) * Radius * 1.04f, Height + 42.0f);
-        const float BlockHeight = (Index % 3 == 0) ? 0.95f : 0.65f;
-        AddBlock(Location + Offset, FRotator(0.0f, FMath::RadiansToDegrees(Angle), 0.0f),
-            FVector(0.34f, 0.34f, BlockHeight));
+        const float BlockHeight = (Index % 3 == 0) ? 0.92f : 0.68f;
+        const float BattlementRadius = Radius * 1.02f;
+        const float Width = (2.0f * PI * BattlementRadius / BattlementCount) * 0.72f;
+        const FVector Offset(
+            FMath::Cos(Angle) * BattlementRadius,
+            FMath::Sin(Angle) * BattlementRadius,
+            Height + 28.0f + BlockHeight * 36.0f);
+        AddBlock(Location + Offset,
+            FRotator(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f),
+            FVector(Width / 100.0f, Radius * 0.30f / 100.0f, BlockHeight));
     }
 
-    if (bAddWindmill)
+    if (bAddWindmill && WindmillBladeInstances)
     {
-        const FVector Hub = Location + FVector(0.0f, Radius * 1.12f, Height * 0.78f);
-        const float BladeLength = Radius * 1.65f;
+        const FVector Hub = Location + FVector(0.0f, Radius * 1.10f, Height * 0.78f);
+        const float BladeLength = Radius * 1.72f;
 
-        // Four timber-like blades on the camera-facing side of the tower.
+        // Timber arms and broad sail panels are separate shapes. This makes
+        // the windmill silhouette legible even when seen from far away.
         for (int32 Blade = 0; Blade < 4; ++Blade)
         {
             const float Pitch = 45.0f + Blade * 90.0f;
             const FRotator BladeRotation(Pitch, 0.0f, 0.0f);
-            const FVector BladeOffset(
-                FMath::Cos(FMath::DegreesToRadians(Pitch)) * BladeLength * 0.52f,
-                0.0f,
-                FMath::Sin(FMath::DegreesToRadians(Pitch)) * BladeLength * 0.52f);
+            const FVector Direction = BladeRotation.RotateVector(FVector::ForwardVector);
+            const FVector SailCenter = Hub + Direction * BladeLength * 0.58f;
 
-            WindmillBladeInstances->AddInstance(FTransform(BladeRotation,
-                Hub + BladeOffset, FVector(1.15f, 0.11f, 0.22f)));
+            WindmillBladeInstances->AddInstance(FTransform(
+                BladeRotation, Hub + Direction * (BladeLength * 0.50f),
+                FVector(BladeLength / 100.0f, 0.075f, 0.10f)));
+            WindmillBladeInstances->AddInstance(FTransform(
+                BladeRotation, SailCenter,
+                FVector(BladeLength * 0.38f / 100.0f, 0.055f, BladeLength * 0.16f / 100.0f)));
         }
 
-        AddCylinder(Hub, Radius * 0.18f, Radius * 0.16f);
+        TowerCylinderInstances->AddInstance(FTransform(FRotator(0.0f, 0.0f, 90.0f),
+            Hub, FVector(Radius * 0.18f / 50.0f, Radius * 0.18f / 50.0f, Radius * 0.18f / 50.0f)));
     }
 }
