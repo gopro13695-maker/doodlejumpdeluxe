@@ -357,6 +357,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             CloudComponent->SetViewSampleCountScale(1.55f);
             CloudComponent->SetShadowViewSampleCountScale(0.65f);
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
+            CloudComponent->SetRenderInMainPass(true);
         }
     }
 
@@ -399,6 +400,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         Fog->SetDirectionalInscatteringColor(FLinearColor(0.98f, 0.86f, 0.69f));
         Fog->SetFogMaxOpacity(0.86f);
         Fog->SetStartDistance(5500.0f);
+        Fog->SetVolumetricFogStartDistance(5500.0f);
+        Fog->SetDirectionalInscatteringStartDistance(6500.0f);
         Fog->bEnableVolumetricFog = true;
     }
 }
@@ -493,9 +496,11 @@ void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
 
     FFloatingIslandMeshData Data;
     FloatingIslandMeshBuilder::Build(RadiusX, RadiusY, Depth, Seed, GrassBladeCount, Data);
-    Mesh->SetCastShadow(false);
     FloatingIslandMeshBuilder::Apply(Mesh, Data, RockMaterial,
         FloatingIslandMeshBuilder::LoadTurfMaterial(), GrassMaterial);
+    // Apply() initializes mesh sections and enables shadows; turn them back
+    // off afterwards for distant set dressing to keep the playable foreground crisp.
+    Mesh->SetCastShadow(false);
     DecorativeIslandMeshes.Add(Mesh);
 }
 
