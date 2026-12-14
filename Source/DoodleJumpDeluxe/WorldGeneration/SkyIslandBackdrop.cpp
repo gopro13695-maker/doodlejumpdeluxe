@@ -78,7 +78,7 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> IcelandMountainMesh(
-        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02"));
+        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> IcelandCrestMesh(
         TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Crest.SM_Iceland_Crest"));
 
@@ -135,8 +135,8 @@ void ASkyIslandBackdrop::BeginPlay()
             CloudDynamicMaterial->SetVectorParameterValue(
                 TEXT("Layout_CloudType"), FLinearColor(1.0f, 0.58f, 0.0f, 0.0f));
             CloudDynamicMaterial->SetVectorParameterValue(
-                TEXT("Layout_GlobalCoverage"), FLinearColor(0.78f, 0.52f, 0.18f, 0.0f));
-            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.68f);
+                TEXT("Layout_GlobalCoverage"), FLinearColor(0.96f, 0.82f, 0.48f, 0.0f));
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.92f);
             CloudDynamicMaterial->SetVectorParameterValue(
                 TEXT("Cloud_AlbedoColor"), FLinearColor(0.88f, 0.93f, 1.0f, 1.0f));
         }
@@ -152,7 +152,7 @@ void ASkyIslandBackdrop::BeginPlay()
     UMaterialInterface* TowerStoneMaterial = RockMaterial;
     UStaticMesh* TowerStoneMesh = Cast<UStaticMesh>(StaticLoadObject(
         UStaticMesh::StaticClass(), nullptr,
-        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02")));
+        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
     if (TowerStoneMesh && TowerStoneMesh->GetStaticMaterials().Num() > 0)
     {
         TowerStoneMaterial = TowerStoneMesh->GetMaterial(0);
@@ -257,22 +257,25 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             }
 
             const FBoxSphereBounds Bounds = Primitive->Bounds;
+            const bool bLargeFootprint =
+                Bounds.BoxExtent.X > 1800.0f &&
+                Bounds.BoxExtent.Y > 1800.0f;
             const bool bBroadFlatSurface =
-                Bounds.BoxExtent.X > 1300.0f &&
-                Bounds.BoxExtent.Y > 1300.0f &&
-                Bounds.BoxExtent.Z < 220.0f;
+                bLargeFootprint && Bounds.BoxExtent.Z < 1800.0f;
             const bool bLargeNamedSurface =
                 bNamedAsGround &&
                 Bounds.BoxExtent.X > 500.0f &&
-                Bounds.BoxExtent.Y > 500.0f &&
-                Bounds.BoxExtent.Z < 520.0f;
+                Bounds.BoxExtent.Y > 500.0f;
             const bool bLargeLandscapeActor =
-            ActorName.Contains(TEXT("landscape")) &&
-            Bounds.BoxExtent.X > 500.0f &&
-            Bounds.BoxExtent.Y > 500.0f;
-            const bool bBelowStart = Bounds.Origin.Z < BaseLocation.Z + 2500.0f;
+                ActorName.Contains(TEXT("landscape")) &&
+                Bounds.BoxExtent.X > 500.0f &&
+                Bounds.BoxExtent.Y > 500.0f;
+            const bool bLargeStarterTerrain =
+                bLargeFootprint && Bounds.BoxExtent.Z < 5000.0f;
+            const bool bBelowStart = Bounds.Origin.Z < BaseLocation.Z + 9000.0f;
 
-            if (bBelowStart && (bBroadFlatSurface || bLargeNamedSurface || bLargeLandscapeActor))
+            if (bBelowStart &&
+                (bBroadFlatSurface || bLargeNamedSurface || bLargeLandscapeActor || bLargeStarterTerrain))
             {
                 bHideGroundActor = true;
                 break;
@@ -392,15 +395,15 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             // Cloud sea is deliberately a kilometre above the starter ground:
             // near platforms remain clear, then the player rises above the layer.
             // UE volumetric cloud layer distances are measured in kilometres.
-            CloudComponent->SetLayerBottomAltitude(0.08f);
-            CloudComponent->SetLayerHeight(0.72f);
-            CloudComponent->SetTracingMaxDistance(90.0f);
-            CloudComponent->SetTracingStartMaxDistance(90.0f);
+            CloudComponent->SetLayerBottomAltitude(0.18f);
+            CloudComponent->SetLayerHeight(1.65f);
+            CloudComponent->SetTracingMaxDistance(160.0f);
+            CloudComponent->SetTracingStartMaxDistance(160.0f);
             CloudComponent->SetTracingStartDistanceFromCamera(0.0f);
             CloudComponent->SetGroundAlbedo(FColor(178, 190, 210));
             CloudComponent->SetSkyLightCloudBottomOcclusion(0.35f);
-            CloudComponent->SetViewSampleCountScale(1.65f);
-            CloudComponent->SetShadowViewSampleCountScale(0.55f);
+            CloudComponent->SetViewSampleCountScale(2.0f);
+            CloudComponent->SetShadowViewSampleCountScale(0.8f);
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             CloudComponent->SetRenderInMainPass(true);
 
@@ -450,14 +453,14 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        Fog->SetFogDensity(0.0030f);
-        Fog->SetFogHeightFalloff(0.075f);
+        Fog->SetFogDensity(0.00045f);
+        Fog->SetFogHeightFalloff(0.055f);
         Fog->SetFogInscatteringColor(FLinearColor(0.60f, 0.74f, 0.96f));
         Fog->SetDirectionalInscatteringColor(FLinearColor(1.0f, 0.84f, 0.66f));
-        Fog->SetFogMaxOpacity(0.82f);
-        Fog->SetStartDistance(18000.0f);
-        Fog->SetVolumetricFogStartDistance(12000.0f);
-        Fog->SetDirectionalInscatteringStartDistance(22000.0f);
+        Fog->SetFogMaxOpacity(0.68f);
+        Fog->SetStartDistance(3200.0f);
+        Fog->SetVolumetricFogStartDistance(2200.0f);
+        Fog->SetDirectionalInscatteringStartDistance(6500.0f);
         Fog->bEnableVolumetricFog = true;
     }
 }
@@ -466,34 +469,22 @@ void ASkyIslandBackdrop::BuildIslandInstances()
 {
     DecorativeIslandMeshes.Reset();
 
-    // The background is composed as a fantasy ruin skyline, not as a row of
-    // giant mountain meshes. Islands sit behind the playable route and use
-    // the same layered rock/grass material treatment as the small platforms.
-    // A layered field of floating terrain fills the frame at several depths.
-    // Large silhouettes are deliberately offset so the playable islands stay readable.
-    // Only a few medium and distant scenic islands frame the playable route.
-    // Keep the near field clear so the camera never confuses decoration with landing platforms.
-    // Decorative islands now sit hundreds of metres behind the landing route.
-    // Their silhouettes frame the camera rather than overlap the playable platforms.
-    AddDecorativeIsland(FVector(-2600.0f, -12000.0f, -450.0f), 900.0f, 590.0f, 420.0f, 3101, 360);
-    AddDecorativeIsland(FVector(3000.0f, -19000.0f, 950.0f), 1080.0f, 690.0f, 500.0f, 3102, 420);
-    AddDecorativeIsland(FVector(-3900.0f, -27000.0f, 2700.0f), 1280.0f, 820.0f, 600.0f, 3103, 480);
-    AddDecorativeIsland(FVector(3600.0f, -35000.0f, 4700.0f), 1440.0f, 920.0f, 690.0f, 3104, 520);
-    AddDecorativeIsland(FVector(-1500.0f, -44000.0f, 7200.0f), 1580.0f, 1010.0f, 760.0f, 3105, 580);
-    AddDecorativeIsland(FVector(4200.0f, -54000.0f, 9800.0f), 1700.0f, 1080.0f, 820.0f, 3106, 620);
-    AddDecorativeIsland(FVector(-3600.0f, -65000.0f, 12400.0f), 1850.0f, 1180.0f, 900.0f, 3107, 680);
+    // Fill the camera frame with layered floating terrain. The previous set
+    // sat 12-69 km away and was almost entirely lost beyond the horizon/fog.
+    AddDecorativeIsland(FVector(-4050.0f, -4700.0f, -650.0f), 1650.0f, 1080.0f, 760.0f, 4201, 520);
+    AddDecorativeIsland(FVector(4050.0f, -5200.0f, 850.0f), 1750.0f, 1120.0f, 800.0f, 4202, 560);
+    AddDecorativeIsland(FVector(-5200.0f, -8500.0f, 2100.0f), 2200.0f, 1420.0f, 980.0f, 4203, 620);
+    AddDecorativeIsland(FVector(5100.0f, -10300.0f, 3600.0f), 2350.0f, 1530.0f, 1050.0f, 4204, 660);
+    AddDecorativeIsland(FVector(-4300.0f, -13700.0f, 6100.0f), 2700.0f, 1740.0f, 1220.0f, 4205, 700);
+    AddDecorativeIsland(FVector(4500.0f, -17100.0f, 8500.0f), 3000.0f, 1940.0f, 1380.0f, 4206, 740);
+    AddDecorativeIsland(FVector(-3500.0f, -21100.0f, 11200.0f), 3300.0f, 2100.0f, 1500.0f, 4207, 780);
 
-    // Five separated architectural silhouettes replace the previous wall of pillars.
-    // The first tower is the readable landmark; the rest fade into the cloud distance.
-    // Four landmark towers form a distant skyline; no towers sit beside the playable path.
-    AddTower(FVector(2300.0f, -15000.0f, 1500.0f), 6200.0f, 640.0f, true);
-    AddTower(FVector(-3650.0f, -25000.0f, 3900.0f), 4700.0f, 520.0f, false);
-    AddTower(FVector(4100.0f, -38000.0f, 7600.0f), 7600.0f, 760.0f, true);
-    AddTower(FVector(-4400.0f, -52000.0f, 11600.0f), 5600.0f, 590.0f, false);
+    // Four large ruined keeps make the skyline readable at normal gameplay zoom.
+    AddTower(FVector(3250.0f, -7200.0f, -2600.0f), 9000.0f, 900.0f, true);
+    AddTower(FVector(-3900.0f, -9600.0f, -1250.0f), 7900.0f, 820.0f, false);
+    AddTower(FVector(4650.0f, -15100.0f, 3300.0f), 10800.0f, 1040.0f, true);
+    AddTower(FVector(-4700.0f, -19000.0f, 6800.0f), 9300.0f, 900.0f, false);
 
-    // Natural Iceland peaks sit behind the designed towers. Using the actual
-    // installed meshes adds irregular rock silhouettes and breaks the repeated
-    // cylindrical rhythm of the procedural ruins.
     auto AddNaturalPeak = [](UHierarchicalInstancedStaticMeshComponent* Component,
         const FVector& Center, float TargetWidth, float TargetDepth, float TargetHeight,
         float Yaw)
@@ -520,15 +511,15 @@ void ASkyIslandBackdrop::BuildIslandInstances()
         Component->AddInstance(FTransform(Rotation, MeshLocation, Scale));
     };
 
-    // Natural Iceland peaks sit behind the ruins, not in the playable foreground.
-    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -29000.0f, 3600.0f), 3100.0f, 2500.0f, 5200.0f, 12.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4100.0f, -41000.0f, 6900.0f), 3600.0f, 2900.0f, 6300.0f, 196.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(-4850.0f, -55000.0f, 10300.0f), 4100.0f, 3300.0f, 7100.0f, 278.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -69000.0f, 14200.0f), 4500.0f, 3600.0f, 7600.0f, 88.0f);
+    // Eroded rocky peaks sit behind the keeps and build a layered silhouette.
+    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -11200.0f, 2800.0f), 3900.0f, 3100.0f, 6600.0f, 12.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -14500.0f, 5400.0f), 4300.0f, 3400.0f, 7300.0f, 196.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-5000.0f, -18400.0f, 8700.0f), 4800.0f, 3800.0f, 8100.0f, 278.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4500.0f, -22400.0f, 11900.0f), 5200.0f, 4100.0f, 8600.0f, 88.0f);
 
-    AddNaturalPeak(CrestInstances, FVector(-4100.0f, -22000.0f, 2600.0f), 1650.0f, 1400.0f, 3200.0f, 45.0f);
-    AddNaturalPeak(CrestInstances, FVector(3400.0f, -37000.0f, 6100.0f), 1900.0f, 1600.0f, 3750.0f, 128.0f);
-    AddNaturalPeak(CrestInstances, FVector(4700.0f, -50000.0f, 9600.0f), 2100.0f, 1750.0f, 4100.0f, 225.0f);
+    AddNaturalPeak(CrestInstances, FVector(-4200.0f, -8200.0f, 1600.0f), 1850.0f, 1500.0f, 3600.0f, 45.0f);
+    AddNaturalPeak(CrestInstances, FVector(3650.0f, -12800.0f, 4300.0f), 2100.0f, 1680.0f, 4100.0f, 128.0f);
+    AddNaturalPeak(CrestInstances, FVector(4850.0f, -17400.0f, 7900.0f), 2350.0f, 1900.0f, 4500.0f, 225.0f);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
