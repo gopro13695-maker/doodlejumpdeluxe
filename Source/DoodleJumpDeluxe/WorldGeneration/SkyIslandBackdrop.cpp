@@ -242,7 +242,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     }
 
     FActorSpawnParameters SpawnParameters;
-    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorSpawnCollisionHandlingMethod::AlwaysSpawn;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
     bool bHasSkyAtmosphere = false;
     for (TActorIterator<ASkyAtmosphere> It(World); It; ++It)
