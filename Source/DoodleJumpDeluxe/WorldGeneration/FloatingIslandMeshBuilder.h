@@ -30,11 +30,13 @@ namespace FloatingIslandMeshBuilder
 
     // Adds the generated sections to a ProceduralMeshComponent.
     void Apply(UProceduralMeshComponent* Mesh, const FFloatingIslandMeshData& Data,
-        UMaterialInterface* RockMaterial, UMaterialInterface* GrassMaterial);
+        UMaterialInterface* RockMaterial, UMaterialInterface* TurfMaterial,
+        UMaterialInterface* GrassMaterial);
 
     // Loads the best matching installed Fab materials. These functions cache
     // their result; callers should keep the returned materials on components.
     UMaterialInterface* LoadRockMaterial();
+    UMaterialInterface* LoadTurfMaterial();
     UMaterialInterface* LoadGrassMaterial();
     UMaterialInterface* LoadMetalMaterial();
     UMaterialInterface* LoadWoodMaterial();
