@@ -62,11 +62,11 @@ protected:
     TObjectPtr<UCameraComponent> FollowCamera;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
-    float HorizontalSpeed = 1.0f;
+    float HorizontalSpeed = 0.90f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float BaseBounceStrength = 2200.0f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
-    float MaxHorizontalVelocity = 1600.0f;
+    float MaxHorizontalVelocity = 1050.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
     int32 Score = 0;
