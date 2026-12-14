@@ -496,4 +496,67 @@ namespace FloatingIslandMeshBuilder
         return CachedMaterial.Get();
     }
 
+
+    UMaterialInterface* LoadRedMaterial()
+    {
+        static TWeakObjectPtr<UMaterialInterface> CachedMaterial;
+        if (CachedMaterial.IsValid())
+        {
+            return CachedMaterial.Get();
+        }
+
+        FAssetRegistryModule& RegistryModule =
+            FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+        TArray<FAssetData> Assets;
+        RegistryModule.Get().GetAssetsByPath(FName(TEXT("/Game")), Assets, true, false);
+
+        const TArray<FString> Keywords =
+        {
+            TEXT("red"), TEXT("rubber"), TEXT("plastic"), TEXT("orange"), TEXT("paint")
+        };
+
+        UMaterialInterface* BestMaterial = nullptr;
+        int32 BestScore = 0;
+        for (const FAssetData& AssetData : Assets)
+        {
+            FString AssetName = AssetData.AssetName.ToString();
+            FString LowerName = AssetName;
+            LowerName.ToLowerInline();
+
+            // Avoid selecting redwood or timber for the spring's rubber pad.
+            if (LowerName.Contains(TEXT("wood")) || LowerName.Contains(TEXT("timber")) ||
+                LowerName.Contains(TEXT("function")) || LowerName.Contains(TEXT("master")))
+            {
+                continue;
+            }
+
+            UMaterialInterface* Candidate = Cast<UMaterialInterface>(AssetData.GetAsset());
+            if (!Candidate)
+            {
+                continue;
+            }
+
+            const int32 Score = ScoreMaterialName(AssetName, Keywords);
+            if (Score > BestScore)
+            {
+                BestScore = Score;
+                BestMaterial = Candidate;
+            }
+        }
+
+        CachedMaterial = BestMaterial;
+        if (!CachedMaterial.IsValid())
+        {
+            CachedMaterial = LoadGoldMaterial();
+        }
+
+        if (CachedMaterial.IsValid())
+        {
+            UE_LOG(LogTemp, Log, TEXT("FloatingIslandMeshBuilder: selected spring pad material %s."),
+                *CachedMaterial->GetPathName());
+        }
+
+        return CachedMaterial.Get();
+    }
+
 }
