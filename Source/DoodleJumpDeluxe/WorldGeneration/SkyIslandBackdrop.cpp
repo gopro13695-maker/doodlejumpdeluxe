@@ -7,6 +7,8 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/SkyLight.h"
@@ -151,8 +153,36 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         return;
     }
 
+    // The starter template's oversized checkerboard floor is not part of the
+    // floating-island game. Hide only huge, nearly-flat static meshes below
+    // the player start; regular props and the procedural platforms are untouched.
+    for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+    {
+        AStaticMeshActor* MeshActor = *It;
+        UStaticMeshComponent* MeshComponent = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+        if (!MeshComponent)
+        {
+            continue;
+        }
+
+        const FBoxSphereBounds Bounds = MeshComponent->Bounds;
+        const bool bLooksLikeTemplateFloor =
+            Bounds.BoxExtent.X > 1800.0f &&
+            Bounds.BoxExtent.Y > 1800.0f &&
+            Bounds.BoxExtent.Z < 180.0f &&
+            Bounds.Origin.Z < BaseLocation.Z + 250.0f;
+
+        if (bLooksLikeTemplateFloor)
+        {
+            MeshActor->SetActorHiddenInGame(true);
+            MeshActor->SetActorEnableCollision(false);
+            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: hid template ground mesh %s."),
+                *MeshActor->GetName());
+        }
+    }
+
     FActorSpawnParameters SpawnParameters;
-    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorSpawnCollisionHandlingMethod::AlwaysSpawn;
 
     bool bHasSkyAtmosphere = false;
     for (TActorIterator<ASkyAtmosphere> It(World); It; ++It)
@@ -213,7 +243,6 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         Light->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f), false);
     }
 
-    bool bCreatedCloud = false;
     AVolumetricCloud* CloudActor = nullptr;
     for (TActorIterator<AVolumetricCloud> It(World); It; ++It)
     {
@@ -224,7 +253,6 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     {
         CloudActor = World->SpawnActor<AVolumetricCloud>(
             FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters);
-        bCreatedCloud = CloudActor != nullptr;
     }
 
     if (CloudActor)
@@ -234,24 +262,21 @@ void ASkyIslandBackdrop::BuildAtmosphere()
 
         if (CloudComponent)
         {
-            if (!CloudComponent->GetMaterial() && CloudVolumeMaterial)
+            // Always apply the engine's soft volumetric-cloud material and
+            // settings, including when the level already had a cloud actor.
+            if (CloudVolumeMaterial)
             {
                 CloudComponent->SetMaterial(CloudVolumeMaterial);
             }
 
-            if (bCreatedCloud)
-            {
-                // A broad, soft cloud bank sits below the upper play space.
-                CloudComponent->SetLayerBottomAltitude(0.35f);
-                CloudComponent->SetLayerHeight(2.8f);
-                CloudComponent->SetViewSampleCountScale(0.95f);
-                CloudComponent->SetShadowViewSampleCountScale(0.55f);
-                CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
-            }
+            CloudComponent->SetLayerBottomAltitude(0.65f);
+            CloudComponent->SetLayerHeight(4.2f);
+            CloudComponent->SetViewSampleCountScale(1.5f);
+            CloudComponent->SetShadowViewSampleCountScale(0.8f);
+            CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
         }
     }
 
-    bool bCreatedSkyLight = false;
     ASkyLight* SkyLight = nullptr;
     for (TActorIterator<ASkyLight> It(World); It; ++It)
     {
@@ -262,9 +287,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     {
         SkyLight = World->SpawnActor<ASkyLight>(
             FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters);
-        bCreatedSkyLight = SkyLight != nullptr;
     }
-    if (bCreatedSkyLight && SkyLight && SkyLight->GetLightComponent())
+    if (SkyLight && SkyLight->GetLightComponent())
     {
         SkyLight->GetLightComponent()->SetMobility(EComponentMobility::Movable);
         SkyLight->GetLightComponent()->SetIntensity(1.15f);
@@ -272,7 +296,6 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         SkyLight->GetLightComponent()->bLowerHemisphereIsBlack = true;
     }
 
-    bool bCreatedFog = false;
     AExponentialHeightFog* HeightFog = nullptr;
     for (TActorIterator<AExponentialHeightFog> It(World); It; ++It)
     {
@@ -283,17 +306,16 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     {
         HeightFog = World->SpawnActor<AExponentialHeightFog>(
             BaseLocation, FRotator::ZeroRotator, SpawnParameters);
-        bCreatedFog = HeightFog != nullptr;
     }
-    if (bCreatedFog && HeightFog && HeightFog->GetComponent())
+    if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        Fog->SetFogDensity(0.0065f);
-        Fog->SetFogHeightFalloff(0.13f);
-        Fog->SetFogInscatteringColor(FLinearColor(0.48f, 0.65f, 0.84f));
-        Fog->SetDirectionalInscatteringColor(FLinearColor(0.83f, 0.90f, 1.0f));
-        Fog->SetFogMaxOpacity(0.72f);
-        Fog->bEnableVolumetricFog = false;
+        Fog->SetFogDensity(0.0045f);
+        Fog->SetFogHeightFalloff(0.10f);
+        Fog->SetFogInscatteringColor(FLinearColor(0.62f, 0.73f, 0.91f));
+        Fog->SetDirectionalInscatteringColor(FLinearColor(0.98f, 0.86f, 0.69f));
+        Fog->SetFogMaxOpacity(0.70f);
+        Fog->bEnableVolumetricFog = true;
     }
 }
 
@@ -304,22 +326,34 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     // The background is composed as a fantasy ruin skyline, not as a row of
     // giant mountain meshes. Islands sit behind the playable route and use
     // the same layered rock/grass material treatment as the small platforms.
-    AddDecorativeIsland(FVector(-1850.0f, -2450.0f, -350.0f), 540.0f, 360.0f, 250.0f, 1101, 190);
-    AddDecorativeIsland(FVector(1650.0f, -3300.0f, 520.0f), 660.0f, 410.0f, 310.0f, 1102, 220);
-    AddDecorativeIsland(FVector(-2550.0f, -5400.0f, 2050.0f), 760.0f, 500.0f, 360.0f, 1103, 240);
-    AddDecorativeIsland(FVector(2500.0f, -6700.0f, 3450.0f), 850.0f, 540.0f, 390.0f, 1104, 270);
-    AddDecorativeIsland(FVector(-900.0f, -9300.0f, 5150.0f), 1040.0f, 650.0f, 460.0f, 1105, 310);
-    AddDecorativeIsland(FVector(3300.0f, -11800.0f, 6900.0f), 920.0f, 590.0f, 420.0f, 1106, 280);
+    // A layered field of floating terrain fills the frame at several depths.
+    // Large silhouettes are deliberately offset so the playable islands stay readable.
+    AddDecorativeIsland(FVector(-2100.0f, -2500.0f, -420.0f), 760.0f, 500.0f, 360.0f, 1101, 360);
+    AddDecorativeIsland(FVector(1850.0f, -3300.0f, 360.0f), 860.0f, 560.0f, 420.0f, 1102, 390);
+    AddDecorativeIsland(FVector(-3150.0f, -4700.0f, 1050.0f), 980.0f, 650.0f, 480.0f, 1103, 420);
+    AddDecorativeIsland(FVector(2850.0f, -5600.0f, 1850.0f), 1120.0f, 720.0f, 540.0f, 1104, 460);
+    AddDecorativeIsland(FVector(-1050.0f, -7200.0f, 2850.0f), 1320.0f, 820.0f, 620.0f, 1105, 520);
+    AddDecorativeIsland(FVector(3600.0f, -8500.0f, 3900.0f), 1180.0f, 760.0f, 560.0f, 1106, 480);
+    AddDecorativeIsland(FVector(-3700.0f, -9900.0f, 4950.0f), 1420.0f, 900.0f, 700.0f, 1107, 560);
+    AddDecorativeIsland(FVector(900.0f, -11600.0f, 6100.0f), 1540.0f, 960.0f, 760.0f, 1108, 600);
+    AddDecorativeIsland(FVector(4200.0f, -13500.0f, 7600.0f), 1260.0f, 820.0f, 620.0f, 1109, 520);
+    AddDecorativeIsland(FVector(-1900.0f, -15100.0f, 8750.0f), 1480.0f, 940.0f, 720.0f, 1110, 580);
+    AddDecorativeIsland(FVector(2700.0f, -17200.0f, 10100.0f), 1600.0f, 1000.0f, 780.0f, 1111, 620);
+    AddDecorativeIsland(FVector(-4300.0f, -19100.0f, 11700.0f), 1380.0f, 880.0f, 680.0f, 1112, 540);
 
-    // Ancient stone towers form the recognizable background silhouette.
-    AddTower(FVector(1450.0f, -4100.0f, 230.0f), 1750.0f, 185.0f, true);
-    AddTower(FVector(-2200.0f, -5100.0f, 1050.0f), 1420.0f, 138.0f, false);
-    AddTower(FVector(-1950.0f, -6900.0f, 1760.0f), 2120.0f, 170.0f, false);
-    AddTower(FVector(2850.0f, -8750.0f, 3150.0f), 2580.0f, 220.0f, true);
-    AddTower(FVector(-3450.0f, -10500.0f, 4400.0f), 1860.0f, 155.0f, false);
-    AddTower(FVector(900.0f, -13900.0f, 6300.0f), 2950.0f, 245.0f, true);
-    AddTower(FVector(3600.0f, -16100.0f, 7600.0f), 2050.0f, 180.0f, false);
-    AddTower(FVector(-1450.0f, -18400.0f, 9800.0f), 2750.0f, 220.0f, true);
+    // Larger ruined keeps and buttressed towers create the dense fantasy skyline.
+    AddTower(FVector(1550.0f, -3500.0f, 180.0f), 3100.0f, 320.0f, true);
+    AddTower(FVector(-2300.0f, -4550.0f, 620.0f), 2700.0f, 280.0f, false);
+    AddTower(FVector(-900.0f, -6100.0f, 1500.0f), 3500.0f, 350.0f, false);
+    AddTower(FVector(3100.0f, -7700.0f, 2550.0f), 4100.0f, 410.0f, true);
+    AddTower(FVector(-3650.0f, -9100.0f, 3900.0f), 3250.0f, 315.0f, false);
+    AddTower(FVector(1050.0f, -10900.0f, 5400.0f), 4450.0f, 430.0f, true);
+    AddTower(FVector(3900.0f, -13000.0f, 7050.0f), 3550.0f, 330.0f, false);
+    AddTower(FVector(-1750.0f, -14800.0f, 8350.0f), 4050.0f, 370.0f, true);
+    AddTower(FVector(-4400.0f, -12000.0f, 5900.0f), 2850.0f, 290.0f, false);
+    AddTower(FVector(4600.0f, -5200.0f, 900.0f), 2450.0f, 260.0f, false);
+    AddTower(FVector(900.0f, -16600.0f, 9600.0f), 4700.0f, 420.0f, true);
+    AddTower(FVector(-3600.0f, -18800.0f, 11200.0f), 3650.0f, 340.0f, false);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
@@ -344,7 +378,8 @@ void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
 
     FFloatingIslandMeshData Data;
     FloatingIslandMeshBuilder::Build(RadiusX, RadiusY, Depth, Seed, GrassBladeCount, Data);
-    FloatingIslandMeshBuilder::Apply(Mesh, Data, RockMaterial, GrassMaterial);
+    FloatingIslandMeshBuilder::Apply(Mesh, Data, RockMaterial,
+        FloatingIslandMeshBuilder::LoadTurfMaterial(), GrassMaterial);
     DecorativeIslandMeshes.Add(Mesh);
 }
 
@@ -371,6 +406,20 @@ void ASkyIslandBackdrop::AddTower(const FVector& Location, float Height,
     // visually solid while the larger outer blocks break up the smooth shape.
     AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.50f), Radius * 0.66f, Height);
     AddCylinder(Location + FVector(0.0f, 0.0f, 18.0f), Radius * 1.18f, 42.0f);
+
+    // Four attached buttresses break the silhouette into a ruined keep instead
+    // of a single narrow tube. Their caps read as projecting stone supports.
+    for (int32 Buttress = 0; Buttress < 4; ++Buttress)
+    {
+        const float Angle = PI * 0.25f + Buttress * PI * 0.5f;
+        const FVector Offset(
+            FMath::Cos(Angle) * Radius * 0.72f,
+            FMath::Sin(Angle) * Radius * 0.72f,
+            Height * 0.36f);
+        AddCylinder(Location + Offset, Radius * 0.19f, Height * 0.72f);
+        AddCylinder(Location + FVector(Offset.X, Offset.Y, 58.0f),
+            Radius * 0.26f, 54.0f);
+    }
 
     const int32 CourseCount = FMath::Clamp(FMath::RoundToInt(Height / 165.0f), 8, 16);
     const int32 BlocksPerCourse = 12;
@@ -417,9 +466,22 @@ void ASkyIslandBackdrop::AddTower(const FVector& Location, float Height,
             LedgeRadius, LedgeHeight);
     }
 
+    // Small upper turrets and projecting caps create a clustered castle crown.
+    for (int32 Turret = 0; Turret < 3; ++Turret)
+    {
+        const float Angle = 2.0f * PI * Turret / 3.0f + 0.35f;
+        const FVector TurretOffset(
+            FMath::Cos(Angle) * Radius * 0.52f,
+            FMath::Sin(Angle) * Radius * 0.52f,
+            Height + 88.0f);
+        AddCylinder(Location + TurretOffset, Radius * 0.17f, Height * 0.20f);
+        AddCylinder(Location + TurretOffset + FVector(0.0f, 0.0f, Height * 0.12f),
+            Radius * 0.23f, 34.0f);
+    }
+
     // Broken battlements sit above the top coping; their spacing is deliberately
     // imperfect so the skyline feels like old ruins rather than a smooth kit.
-    const int32 BattlementCount = 10;
+    const int32 BattlementCount = 12;
     for (int32 Index = 0; Index < BattlementCount; ++Index)
     {
         const float Angle = 2.0f * PI * Index / BattlementCount;
