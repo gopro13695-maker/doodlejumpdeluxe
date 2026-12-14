@@ -214,8 +214,8 @@ namespace FloatingIslandMeshBuilder
         const int32 Segments = 48;
 
         // A broad, irregular shoulder gives each island a rounded stone lip.
-        const float RingRadius[] = { 0.91f, 1.00f, 1.055f, 0.96f, 0.76f, 0.43f };
-        const float RingZ[] = { -1.0f, -7.0f, -Depth * 0.28f, -Depth * 0.58f, -Depth * 0.84f, -Depth };
+        const float RingRadius[] = { 0.94f, 1.00f, 1.045f, 0.94f, 0.70f, 0.34f };
+        const float RingZ[] = { -1.0f, -10.0f, -Depth * 0.25f, -Depth * 0.52f, -Depth * 0.80f, -Depth };
         const int32 RingCount = UE_ARRAY_COUNT(RingRadius);
 
         TArray<float> AngularNoise;
@@ -248,7 +248,7 @@ namespace FloatingIslandMeshBuilder
                     (static_cast<float>(Ring) / (RingCount - 1)) * 2.0f));
 
                 const float Shade = Random.FRandRange(0.72f, 1.0f);
-                OutData.Rock.Colors.Add(FLinearColor(Shade, Shade * 0.99f, Shade * 0.94f, 1.0f));
+                OutData.Rock.Colors.Add(FLinearColor(Shade * 0.78f, Shade * 0.68f, Shade * 0.54f, 1.0f));
             }
         }
 
@@ -267,7 +267,7 @@ namespace FloatingIslandMeshBuilder
             }
         }
 
-        const int32 BottomCenter = OutData.Rock.Vertices.Add(FVector(0.0f, 0.0f, -Depth - 3.0f));
+        const int32 BottomCenter = OutData.Rock.Vertices.Add(FVector(0.0f, 0.0f, -Depth - 18.0f));
         OutData.Rock.UVs.Add(FVector2D(0.5f, 0.5f));
         OutData.Rock.Colors.Add(FLinearColor(0.72f, 0.70f, 0.66f, 1.0f));
         const int32 BottomRingStart = (RingCount - 1) * Segments;
@@ -295,8 +295,8 @@ namespace FloatingIslandMeshBuilder
                     + 0.018f * FMath::Sin(Angle * 4.0f + Seed * 0.02f)
                     + 0.012f * FMath::Sin(Angle * 9.0f - Seed * 0.017f);
 
-                const float X = FMath::Cos(Angle) * RadiusX * 0.91f * TurfRings[Ring] * Noise;
-                const float Y = FMath::Sin(Angle) * RadiusY * 0.91f * TurfRings[Ring] * Noise;
+                const float X = FMath::Cos(Angle) * RadiusX * 0.98f * TurfRings[Ring] * Noise;
+                const float Y = FMath::Sin(Angle) * RadiusY * 0.98f * TurfRings[Ring] * Noise;
                 const float Z = 0.4f + FMath::Sin(Angle * 5.0f + Ring) * 1.0f
                     + Random.FRandRange(-0.55f, 0.55f);
 
@@ -304,9 +304,9 @@ namespace FloatingIslandMeshBuilder
                 OutData.Turf.UVs.Add(FVector2D(0.5f + X / (RadiusX * 1.85f),
                     0.5f + Y / (RadiusY * 1.85f)));
                 OutData.Turf.Colors.Add(FLinearColor(
-                    Random.FRandRange(0.88f, 1.0f),
-                    Random.FRandRange(0.92f, 1.0f),
-                    Random.FRandRange(0.82f, 0.96f), 1.0f));
+                    Random.FRandRange(0.34f, 0.52f),
+                    Random.FRandRange(0.58f, 0.78f),
+                    Random.FRandRange(0.12f, 0.24f), 1.0f));
             }
         }
 
@@ -429,20 +429,20 @@ namespace FloatingIslandMeshBuilder
         // Prefer the material already authored on the installed Iceland rock mesh.
         // This avoids accidentally selecting an unrelated dark landscape material
         // merely because its asset name contains a broad keyword such as "rock".
-        UStaticMesh* RockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02")));
-        if (RockMesh && RockMesh->GetStaticMaterials().Num() > 0)
+        UStaticMesh* ErodedRockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
+        if (ErodedRockMesh && ErodedRockMesh->GetStaticMaterials().Num() > 0)
         {
-            CachedMaterial = RockMesh->GetMaterial(0);
+            CachedMaterial = ErodedRockMesh->GetMaterial(0);
         }
 
         if (!CachedMaterial.IsValid())
         {
-            UStaticMesh* ErodedRockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
-            if (ErodedRockMesh && ErodedRockMesh->GetStaticMaterials().Num() > 0)
+            UStaticMesh* RockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02")));
+            if (RockMesh && RockMesh->GetStaticMaterials().Num() > 0)
             {
-                CachedMaterial = ErodedRockMesh->GetMaterial(0);
+                CachedMaterial = RockMesh->GetMaterial(0);
             }
         }
 
@@ -478,32 +478,30 @@ namespace FloatingIslandMeshBuilder
             return CachedMaterial.Get();
         }
 
-        // Ground cover must use a terrain material, not the instanced grass
-        // blade material. GrassMat is reserved for the separate blade section.
         const TArray<FString> Keywords =
         {
-            TEXT("grass"), TEXT("ground"), TEXT("moss"), TEXT("forest"),
-            TEXT("dirt"), TEXT("terrain"), TEXT("soil"), TEXT("earth")
+            TEXT("grass"), TEXT("meadow"), TEXT("turf"), TEXT("moss"),
+            TEXT("forestground"), TEXT("forest"), TEXT("ground"),
+            TEXT("dirt"), TEXT("soil"), TEXT("terrain")
         };
         const TArray<FString> ExcludedKeywords =
         {
+            TEXT("snow"), TEXT("ice"), TEXT("glacier"), TEXT("frost"), TEXT("winter"),
+            TEXT("rock"), TEXT("stone"), TEXT("cliff"), TEXT("mountain"),
             TEXT("function"), TEXT("master"), TEXT("landscapegrass"),
             TEXT("foliage"), TEXT("leaves"), TEXT("leaf")
         };
 
-        // Prefer an installed grass/moss ground material found in Iceland's
-        // material library. The plateau mesh's first material is only a fallback.
+        // Accept only genuine grass/moss ground-cover materials. The plateau mesh
+        // fallback can be snowy in this pack, so it is deliberately not used.
         CachedMaterial = FindMaterial(
             TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
 
         if (!CachedMaterial.IsValid())
         {
-            UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
-            if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
-            {
-                CachedMaterial = PlateauMesh->GetMaterial(0);
-            }
+            CachedMaterial = Cast<UMaterialInterface>(StaticLoadObject(
+                UMaterialInterface::StaticClass(), nullptr,
+                TEXT("/Game/GrassMat/Materials/IM_GrassMat_Inst1.IM_GrassMat_Inst1")));
         }
 
         if (!CachedMaterial.IsValid())
@@ -513,7 +511,7 @@ namespace FloatingIslandMeshBuilder
 
         if (CachedMaterial.IsValid())
         {
-            UE_LOG(LogTemp, Log, TEXT("FloatingIslandMeshBuilder: selected turf material %s."),
+            UE_LOG(LogTemp, Log, TEXT("FloatingIslandMeshBuilder: selected non-snow turf material %s."),
                 *CachedMaterial->GetPathName());
         }
         else
