@@ -375,7 +375,8 @@ namespace FloatingIslandMeshBuilder
     }
 
     void Apply(UProceduralMeshComponent* Mesh, const FFloatingIslandMeshData& Data,
-        UMaterialInterface* RockMaterial, UMaterialInterface* GrassMaterial)
+        UMaterialInterface* RockMaterial, UMaterialInterface* TurfMaterial,
+        UMaterialInterface* GrassMaterial)
     {
         if (!Mesh)
         {
@@ -399,7 +400,8 @@ namespace FloatingIslandMeshBuilder
         {
             Mesh->CreateMeshSection_LinearColor(1, Data.Turf.Vertices, Data.Turf.Triangles,
                 Data.Turf.Normals, Data.Turf.UVs, Data.Turf.Colors, EmptyTangents, false);
-            if (GrassMaterial) Mesh->SetMaterial(1, GrassMaterial);
+            if (TurfMaterial) Mesh->SetMaterial(1, TurfMaterial);
+            else if (RockMaterial) Mesh->SetMaterial(1, RockMaterial);
         }
 
         if (!Data.GrassBlades.Vertices.IsEmpty())
@@ -424,15 +426,19 @@ namespace FloatingIslandMeshBuilder
             TEXT("mountain"), TEXT("cliff"), TEXT("dirt")
         };
 
-        CachedMaterial = FindMaterial(TEXT("/Game/Iceland_Environment/Materials"), Keywords);
+        // Prefer the material already authored on the installed Iceland rock mesh.
+        // This avoids accidentally selecting an unrelated dark landscape material
+        // merely because its asset name contains a broad keyword such as "rock".
+        UStaticMesh* RockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+            TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
+        if (RockMesh && RockMesh->GetStaticMaterials().Num() > 0)
+        {
+            CachedMaterial = RockMesh->GetMaterial(0);
+        }
+
         if (!CachedMaterial.IsValid())
         {
-            UStaticMesh* RockMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
-                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain")));
-            if (RockMesh && RockMesh->GetStaticMaterials().Num() > 0)
-            {
-                CachedMaterial = RockMesh->GetMaterial(0);
-            }
+            CachedMaterial = FindMaterial(TEXT("/Game/Iceland_Environment/Materials"), Keywords);
         }
 
         if (!CachedMaterial.IsValid())
@@ -449,6 +455,58 @@ namespace FloatingIslandMeshBuilder
         else
         {
             UE_LOG(LogTemp, Error, TEXT("FloatingIslandMeshBuilder: no rock material could be loaded."));
+        }
+
+        return CachedMaterial.Get();
+    }
+
+    UMaterialInterface* LoadTurfMaterial()
+    {
+        static TWeakObjectPtr<UMaterialInterface> CachedMaterial;
+        if (CachedMaterial.IsValid())
+        {
+            return CachedMaterial.Get();
+        }
+
+        // Ground cover must use a terrain material, not the instanced grass
+        // blade material. GrassMat is reserved for the separate blade section.
+        const TArray<FString> Keywords =
+        {
+            TEXT("grass"), TEXT("ground"), TEXT("moss"), TEXT("forest"),
+            TEXT("dirt"), TEXT("terrain"), TEXT("soil"), TEXT("earth")
+        };
+        const TArray<FString> ExcludedKeywords =
+        {
+            TEXT("function"), TEXT("master"), TEXT("landscapegrass"),
+            TEXT("foliage"), TEXT("leaves"), TEXT("leaf")
+        };
+
+        CachedMaterial = FindMaterial(
+            TEXT("/Game/Iceland_Environment/Materials"), Keywords, ExcludedKeywords);
+
+        if (!CachedMaterial.IsValid())
+        {
+            UStaticMesh* PlateauMesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr,
+                TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01")));
+            if (PlateauMesh && PlateauMesh->GetStaticMaterials().Num() > 0)
+            {
+                CachedMaterial = PlateauMesh->GetMaterial(0);
+            }
+        }
+
+        if (!CachedMaterial.IsValid())
+        {
+            CachedMaterial = LoadRockMaterial();
+        }
+
+        if (CachedMaterial.IsValid())
+        {
+            UE_LOG(LogTemp, Log, TEXT("FloatingIslandMeshBuilder: selected turf material %s."),
+                *CachedMaterial->GetPathName());
+        }
+        else
+        {
+            UE_LOG(LogTemp, Error, TEXT("FloatingIslandMeshBuilder: no turf material could be loaded."));
         }
 
         return CachedMaterial.Get();
