@@ -469,21 +469,26 @@ void ASkyIslandBackdrop::BuildIslandInstances()
 {
     DecorativeIslandMeshes.Reset();
 
-    // Fill the camera frame with layered floating terrain. The previous set
-    // sat 12-69 km away and was almost entirely lost beyond the horizon/fog.
-    AddDecorativeIsland(FVector(-4050.0f, -4700.0f, -650.0f), 1650.0f, 1080.0f, 760.0f, 4201, 520);
-    AddDecorativeIsland(FVector(4050.0f, -5200.0f, 850.0f), 1750.0f, 1120.0f, 800.0f, 4202, 560);
-    AddDecorativeIsland(FVector(-5200.0f, -8500.0f, 2100.0f), 2200.0f, 1420.0f, 980.0f, 4203, 620);
-    AddDecorativeIsland(FVector(5100.0f, -10300.0f, 3600.0f), 2350.0f, 1530.0f, 1050.0f, 4204, 660);
-    AddDecorativeIsland(FVector(-4300.0f, -13700.0f, 6100.0f), 2700.0f, 1740.0f, 1220.0f, 4205, 700);
-    AddDecorativeIsland(FVector(4500.0f, -17100.0f, 8500.0f), 3000.0f, 1940.0f, 1380.0f, 4206, 740);
-    AddDecorativeIsland(FVector(-3500.0f, -21100.0f, 11200.0f), 3300.0f, 2100.0f, 1500.0f, 4207, 780);
+    // Compose the skyline inside the actual 68-degree gameplay camera frustum.
+    // Keep the inner edges outside the X=-900..900 landing lane, while allowing
+    // the outer halves to frame the view instead of disappearing beyond it.
+    AddDecorativeIsland(FVector(-2850.0f, -4200.0f, -500.0f), 1450.0f, 940.0f, 680.0f, 5101, 500);
+    AddDecorativeIsland(FVector(2850.0f, -4600.0f, 750.0f), 1500.0f, 980.0f, 720.0f, 5102, 520);
+    AddDecorativeIsland(FVector(-3350.0f, -7600.0f, 2400.0f), 1850.0f, 1200.0f, 880.0f, 5103, 580);
+    AddDecorativeIsland(FVector(3450.0f, -8500.0f, 4600.0f), 2050.0f, 1320.0f, 960.0f, 5104, 610);
+    AddDecorativeIsland(FVector(-2950.0f, -11600.0f, 6500.0f), 2250.0f, 1460.0f, 1080.0f, 5105, 650);
+    AddDecorativeIsland(FVector(3000.0f, -14300.0f, 8700.0f), 2450.0f, 1600.0f, 1180.0f, 5106, 680);
+    AddDecorativeIsland(FVector(-2500.0f, -17800.0f, 11000.0f), 2650.0f, 1720.0f, 1280.0f, 5107, 710);
+    AddDecorativeIsland(FVector(2600.0f, -21000.0f, 14000.0f), 2850.0f, 1850.0f, 1380.0f, 5108, 740);
 
-    // Four large ruined keeps make the skyline readable at normal gameplay zoom.
-    AddTower(FVector(3250.0f, -7200.0f, -2600.0f), 9000.0f, 900.0f, true);
-    AddTower(FVector(-3900.0f, -9600.0f, -1250.0f), 7900.0f, 820.0f, false);
-    AddTower(FVector(4650.0f, -15100.0f, 3300.0f), 10800.0f, 1040.0f, true);
-    AddTower(FVector(-4700.0f, -19000.0f, 6800.0f), 9300.0f, 900.0f, false);
+    // Towers flank the route at staggered depths. Their inner edges stay close
+    // to, but outside, the playable lane so they read as a rising sky-city.
+    AddTower(FVector(-1850.0f, -6500.0f, -1600.0f), 10000.0f, 780.0f, true);
+    AddTower(FVector(1900.0f, -7300.0f, -1200.0f), 11500.0f, 900.0f, false);
+    AddTower(FVector(-2500.0f, -11000.0f, 2500.0f), 12500.0f, 950.0f, true);
+    AddTower(FVector(2500.0f, -14500.0f, 5000.0f), 13000.0f, 1000.0f, false);
+    AddTower(FVector(-1900.0f, -19000.0f, 8500.0f), 10500.0f, 860.0f, true);
+    AddTower(FVector(2100.0f, -22500.0f, 11500.0f), 11500.0f, 900.0f, false);
 
     auto AddNaturalPeak = [](UHierarchicalInstancedStaticMeshComponent* Component,
         const FVector& Center, float TargetWidth, float TargetDepth, float TargetHeight,
@@ -511,15 +516,15 @@ void ASkyIslandBackdrop::BuildIslandInstances()
         Component->AddInstance(FTransform(Rotation, MeshLocation, Scale));
     };
 
-    // Eroded rocky peaks sit behind the keeps and build a layered silhouette.
-    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -11200.0f, 2800.0f), 3900.0f, 3100.0f, 6600.0f, 12.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -14500.0f, 5400.0f), 4300.0f, 3400.0f, 7300.0f, 196.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(-5000.0f, -18400.0f, 8700.0f), 4800.0f, 3800.0f, 8100.0f, 278.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4500.0f, -22400.0f, 11900.0f), 5200.0f, 4100.0f, 8600.0f, 88.0f);
+    // A jagged mountain ridge sits behind the towers, not in front of the route.
+    AddNaturalPeak(NaturalMountainInstances, FVector(-3900.0f, -10800.0f, 3600.0f), 4300.0f, 3400.0f, 7000.0f, 12.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(3900.0f, -14200.0f, 6400.0f), 4600.0f, 3600.0f, 7600.0f, 196.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-3550.0f, -18000.0f, 9900.0f), 5000.0f, 3900.0f, 8300.0f, 278.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(3500.0f, -21800.0f, 13300.0f), 5300.0f, 4200.0f, 8900.0f, 88.0f);
 
-    AddNaturalPeak(CrestInstances, FVector(-4200.0f, -8200.0f, 1600.0f), 1850.0f, 1500.0f, 3600.0f, 45.0f);
-    AddNaturalPeak(CrestInstances, FVector(3650.0f, -12800.0f, 4300.0f), 2100.0f, 1680.0f, 4100.0f, 128.0f);
-    AddNaturalPeak(CrestInstances, FVector(4850.0f, -17400.0f, 7900.0f), 2350.0f, 1900.0f, 4500.0f, 225.0f);
+    AddNaturalPeak(CrestInstances, FVector(-3000.0f, -9000.0f, 2600.0f), 1800.0f, 1450.0f, 3500.0f, 45.0f);
+    AddNaturalPeak(CrestInstances, FVector(3000.0f, -13200.0f, 5100.0f), 2000.0f, 1600.0f, 3900.0f, 128.0f);
+    AddNaturalPeak(CrestInstances, FVector(-2800.0f, -17400.0f, 8500.0f), 2200.0f, 1750.0f, 4300.0f, 225.0f);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
