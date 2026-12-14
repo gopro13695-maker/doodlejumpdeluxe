@@ -2,7 +2,7 @@
 
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "FloatingIslandMeshBuilder.h"
+#include "WorldGeneration/FloatingIslandMeshBuilder.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
