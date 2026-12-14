@@ -392,8 +392,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             // Cloud sea is deliberately a kilometre above the starter ground:
             // near platforms remain clear, then the player rises above the layer.
             // UE volumetric cloud layer distances are measured in kilometres.
-            CloudComponent->SetLayerBottomAltitude(0.25f);
-            CloudComponent->SetLayerHeight(1.05f);
+            CloudComponent->SetLayerBottomAltitude(0.08f);
+            CloudComponent->SetLayerHeight(0.72f);
             CloudComponent->SetTracingMaxDistance(90.0f);
             CloudComponent->SetTracingStartMaxDistance(90.0f);
             CloudComponent->SetTracingStartDistanceFromCamera(0.0f);
@@ -404,7 +404,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             CloudComponent->SetRenderInMainPass(true);
 
-            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: volumetric cloud active. Material=%s Layer=0.25km+1.05km"),
+            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: volumetric cloud active. Material=%s Layer=0.08km+0.72km"),
                 ActiveCloudMaterial ? *ActiveCloudMaterial->GetPathName() : TEXT("NONE"));
         }
         else
@@ -475,21 +475,21 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     // Keep the near field clear so the camera never confuses decoration with landing platforms.
     // Decorative islands now sit hundreds of metres behind the landing route.
     // Their silhouettes frame the camera rather than overlap the playable platforms.
-    AddDecorativeIsland(FVector(-2600.0f, -52000.0f, -450.0f), 900.0f, 590.0f, 420.0f, 3101, 360);
-    AddDecorativeIsland(FVector(3000.0f, -76000.0f, 950.0f), 1080.0f, 690.0f, 500.0f, 3102, 420);
-    AddDecorativeIsland(FVector(-3900.0f, -112000.0f, 2700.0f), 1280.0f, 820.0f, 600.0f, 3103, 480);
-    AddDecorativeIsland(FVector(3600.0f, -151000.0f, 4700.0f), 1440.0f, 920.0f, 690.0f, 3104, 520);
-    AddDecorativeIsland(FVector(-1500.0f, -194000.0f, 7200.0f), 1580.0f, 1010.0f, 760.0f, 3105, 580);
-    AddDecorativeIsland(FVector(4200.0f, -238000.0f, 9800.0f), 1700.0f, 1080.0f, 820.0f, 3106, 620);
-    AddDecorativeIsland(FVector(-3600.0f, -286000.0f, 12400.0f), 1850.0f, 1180.0f, 900.0f, 3107, 680);
+    AddDecorativeIsland(FVector(-2600.0f, -12000.0f, -450.0f), 900.0f, 590.0f, 420.0f, 3101, 360);
+    AddDecorativeIsland(FVector(3000.0f, -19000.0f, 950.0f), 1080.0f, 690.0f, 500.0f, 3102, 420);
+    AddDecorativeIsland(FVector(-3900.0f, -27000.0f, 2700.0f), 1280.0f, 820.0f, 600.0f, 3103, 480);
+    AddDecorativeIsland(FVector(3600.0f, -35000.0f, 4700.0f), 1440.0f, 920.0f, 690.0f, 3104, 520);
+    AddDecorativeIsland(FVector(-1500.0f, -44000.0f, 7200.0f), 1580.0f, 1010.0f, 760.0f, 3105, 580);
+    AddDecorativeIsland(FVector(4200.0f, -54000.0f, 9800.0f), 1700.0f, 1080.0f, 820.0f, 3106, 620);
+    AddDecorativeIsland(FVector(-3600.0f, -65000.0f, 12400.0f), 1850.0f, 1180.0f, 900.0f, 3107, 680);
 
     // Five separated architectural silhouettes replace the previous wall of pillars.
     // The first tower is the readable landmark; the rest fade into the cloud distance.
     // Four landmark towers form a distant skyline; no towers sit beside the playable path.
-    AddTower(FVector(2300.0f, -86000.0f, 1500.0f), 6200.0f, 640.0f, true);
-    AddTower(FVector(-3650.0f, -138000.0f, 3900.0f), 4700.0f, 520.0f, false);
-    AddTower(FVector(4100.0f, -205000.0f, 7600.0f), 7600.0f, 760.0f, true);
-    AddTower(FVector(-4400.0f, -276000.0f, 11600.0f), 5600.0f, 590.0f, false);
+    AddTower(FVector(2300.0f, -15000.0f, 1500.0f), 6200.0f, 640.0f, true);
+    AddTower(FVector(-3650.0f, -25000.0f, 3900.0f), 4700.0f, 520.0f, false);
+    AddTower(FVector(4100.0f, -38000.0f, 7600.0f), 7600.0f, 760.0f, true);
+    AddTower(FVector(-4400.0f, -52000.0f, 11600.0f), 5600.0f, 590.0f, false);
 
     // Natural Iceland peaks sit behind the designed towers. Using the actual
     // installed meshes adds irregular rock silhouettes and breaks the repeated
@@ -521,14 +521,14 @@ void ASkyIslandBackdrop::BuildIslandInstances()
     };
 
     // Natural Iceland peaks sit behind the ruins, not in the playable foreground.
-    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -128000.0f, 3600.0f), 3100.0f, 2500.0f, 5200.0f, 12.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4100.0f, -192000.0f, 6900.0f), 3600.0f, 2900.0f, 6300.0f, 196.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(-4850.0f, -258000.0f, 10300.0f), 4100.0f, 3300.0f, 7100.0f, 278.0f);
-    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -335000.0f, 14200.0f), 4500.0f, 3600.0f, 7600.0f, 88.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-5200.0f, -29000.0f, 3600.0f), 3100.0f, 2500.0f, 5200.0f, 12.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4100.0f, -41000.0f, 6900.0f), 3600.0f, 2900.0f, 6300.0f, 196.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(-4850.0f, -55000.0f, 10300.0f), 4100.0f, 3300.0f, 7100.0f, 278.0f);
+    AddNaturalPeak(NaturalMountainInstances, FVector(4400.0f, -69000.0f, 14200.0f), 4500.0f, 3600.0f, 7600.0f, 88.0f);
 
-    AddNaturalPeak(CrestInstances, FVector(-4100.0f, -105000.0f, 2600.0f), 1650.0f, 1400.0f, 3200.0f, 45.0f);
-    AddNaturalPeak(CrestInstances, FVector(3400.0f, -175000.0f, 6100.0f), 1900.0f, 1600.0f, 3750.0f, 128.0f);
-    AddNaturalPeak(CrestInstances, FVector(4700.0f, -245000.0f, 9600.0f), 2100.0f, 1750.0f, 4100.0f, 225.0f);
+    AddNaturalPeak(CrestInstances, FVector(-4100.0f, -22000.0f, 2600.0f), 1650.0f, 1400.0f, 3200.0f, 45.0f);
+    AddNaturalPeak(CrestInstances, FVector(3400.0f, -37000.0f, 6100.0f), 1900.0f, 1600.0f, 3750.0f, 128.0f);
+    AddNaturalPeak(CrestInstances, FVector(4700.0f, -50000.0f, 9600.0f), 2100.0f, 1750.0f, 4100.0f, 225.0f);
 }
 
 void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
