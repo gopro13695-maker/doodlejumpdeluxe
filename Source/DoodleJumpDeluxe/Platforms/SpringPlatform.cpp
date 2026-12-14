@@ -1,5 +1,6 @@
 #include "SpringPlatform.h"
 
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "FloatingIslandMeshBuilder.h"
 #include "ProceduralMeshComponent.h"
