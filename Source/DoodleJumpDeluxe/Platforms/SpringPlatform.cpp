@@ -8,7 +8,7 @@
 
 ASpringPlatform::ASpringPlatform()
 {
-    BounceStrength = 1900.0f;
+    BounceStrength = 2550.0f;
 
     // Land on the spring's top pad rather than on the island hidden below it.
     Trigger->SetBoxExtent(FVector(47.0f, 39.0f, 9.0f));
