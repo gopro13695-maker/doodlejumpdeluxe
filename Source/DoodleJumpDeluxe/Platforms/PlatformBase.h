@@ -5,7 +5,8 @@
 #include "PlatformBase.generated.h"
 
 class UBoxComponent;
-class UStaticMeshComponent;
+class UProceduralMeshComponent;
+class USceneComponent;
 
 UCLASS()
 class DOODLEJUMPDELUXE_API APlatformBase : public AActor
@@ -17,20 +18,23 @@ public:
     virtual void BeginPlay() override;
 
 protected:
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Platform")
+    TObjectPtr<USceneComponent> SceneRoot;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Platform")
+    TObjectPtr<UProceduralMeshComponent> IslandMesh;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Platform")
     TObjectPtr<UBoxComponent> Trigger;
-
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> PlatformMesh;
-
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> PlatformTop;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Platform")
     float BounceStrength = 1250.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Platform")
     bool bOneShot = false;
+
+private:
+    void BuildIslandVisual();
 
     UFUNCTION()
     void HandleOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,

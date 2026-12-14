@@ -33,10 +33,10 @@ protected:
     int32 InitialPlatformCount = 18;
 
     UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="100.0"))
-    float VerticalSpacing = 260.0f;
+    float VerticalSpacing = 290.0f;
 
     UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="0.0"))
-    float HorizontalRange = 560.0f;
+    float HorizontalRange = 760.0f;
 
     UPROPERTY(EditAnywhere, Category="Generation", meta=(ClampMin="0.0", ClampMax="1.0"))
     float SpringPlatformChance = 0.12f;

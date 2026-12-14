@@ -7,15 +7,13 @@ public class DoodleJumpDeluxe : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-        // Project headers are organized in folders directly under this module
-        // (Characters/, Game/, Platforms/, Pickups/, UI/, WorldGeneration/).
-        // Add the module root so includes such as "Characters/DoodleCharacter.h"
-        // resolve consistently in every translation unit.
+        // Project headers are organized in folders directly under this module.
         PublicIncludePaths.Add(ModuleDirectory);
 
         PublicDependencyModuleNames.AddRange(new string[]
         {
-            "Core", "CoreUObject", "Engine", "InputCore"
+            "Core", "CoreUObject", "Engine", "InputCore",
+            "AssetRegistry", "ProceduralMeshComponent"
         });
     }
 }

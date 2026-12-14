@@ -56,9 +56,9 @@ void AWorldGenerator::GenerateInitialPlatforms()
     // Keep adjacent horizontal jumps within a practical range.
     const TArray<float> StarterRouteOffsets =
     {
-        0.0f, -170.0f, 140.0f, 360.0f, 160.0f, -170.0f,
-        -440.0f, -260.0f, 60.0f, 420.0f, 220.0f, -120.0f,
-        -430.0f, -240.0f, 100.0f, 440.0f, 260.0f, -100.0f
+        0.0f, -380.0f, 210.0f, -350.0f, 280.0f, 620.0f,
+        110.0f, -420.0f, -30.0f, 570.0f, 140.0f, -480.0f,
+        40.0f, 610.0f, 170.0f, -390.0f, 80.0f, 520.0f
     };
 
     FRandomStream RouteRandom(RandomSeed);

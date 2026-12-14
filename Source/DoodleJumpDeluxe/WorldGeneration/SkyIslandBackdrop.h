@@ -4,10 +4,11 @@
 #include "GameFramework/Actor.h"
 #include "SkyIslandBackdrop.generated.h"
 
+class APawn;
 class UHierarchicalInstancedStaticMeshComponent;
 class UMaterialInterface;
+class UProceduralMeshComponent;
 class USceneComponent;
-class APawn;
 
 UCLASS()
 class DOODLEJUMPDELUXE_API ASkyIslandBackdrop : public AActor
@@ -22,18 +23,30 @@ public:
 private:
     void BuildAtmosphere();
     void BuildIslandInstances();
+    void AddDecorativeIsland(const FVector& Location, float RadiusX, float RadiusY,
+        float Depth, int32 Seed, int32 GrassBladeCount);
+    void AddTower(const FVector& Location, float Height, float Radius, bool bAddWindmill);
 
     UPROPERTY(VisibleAnywhere, Category="Environment")
     TObjectPtr<USceneComponent> SceneRoot;
 
     UPROPERTY(VisibleAnywhere, Category="Environment")
-    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> IslandTopInstances;
+    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> TowerCylinderInstances;
 
     UPROPERTY(VisibleAnywhere, Category="Environment")
-    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> IslandRockInstances;
+    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> TowerBlockInstances;
 
     UPROPERTY(VisibleAnywhere, Category="Environment")
-    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> DistantMountainInstances;
+    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> WindmillBladeInstances;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> DecorativeIslandMeshes;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> RockMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> GrassMaterial;
 
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInterface> CloudVolumeMaterial;

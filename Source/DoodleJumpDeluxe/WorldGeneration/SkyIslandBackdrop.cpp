@@ -1,43 +1,17 @@
 #include "SkyIslandBackdrop.h"
 
-#include "Components/DirectionalLightComponent.h"
-#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
-#include "Components/SkyAtmosphereComponent.h"
-#include "Components/SkyLightComponent.h"
-#include "Components/VolumetricCloudComponent.h"
-#include "Engine/DirectionalLight.h"
-#include "Engine/ExponentialHeightFog.h"
-#include "Engine/SkyLight.h"
+#include "Components/ProceduralMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FloatingIslandMeshBuilder.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
-
-namespace
-{
-    struct FIslandPlacement
-    {
-        FVector Center;
-        float TopWidth;
-        float Yaw;
-    };
-
-    float GetHorizontalMeshWidth(const FBoxSphereBounds& Bounds)
-    {
-        return FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y) * 2.0f;
-    }
-
-    FVector GetScaledRotatedTopOffset(const FBoxSphereBounds& Bounds, float Scale, const FRotator& Rotation)
-    {
-        const FVector LocalTop(Bounds.Origin.X, Bounds.Origin.Y, Bounds.Origin.Z + Bounds.BoxExtent.Z);
-        return Rotation.RotateVector(LocalTop * Scale);
-    }
-}
 
 ASkyIslandBackdrop::ASkyIslandBackdrop()
 {
@@ -48,77 +22,50 @@ ASkyIslandBackdrop::ASkyIslandBackdrop()
     SceneRoot->SetMobility(EComponentMobility::Movable);
     SetRootComponent(SceneRoot);
 
-    IslandTopInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("IslandTopInstances"));
-    IslandTopInstances->SetupAttachment(SceneRoot);
-    IslandTopInstances->SetMobility(EComponentMobility::Movable);
-    IslandTopInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    IslandTopInstances->SetGenerateOverlapEvents(false);
-    IslandTopInstances->SetCanEverAffectNavigation(false);
-    IslandTopInstances->SetCastShadow(true);
+    TowerCylinderInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("TowerCylinderInstances"));
+    TowerCylinderInstances->SetupAttachment(SceneRoot);
+    TowerCylinderInstances->SetMobility(EComponentMobility::Movable);
+    TowerCylinderInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TowerCylinderInstances->SetGenerateOverlapEvents(false);
+    TowerCylinderInstances->SetCanEverAffectNavigation(false);
+    TowerCylinderInstances->SetCastShadow(true);
 
-    IslandRockInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("IslandRockInstances"));
-    IslandRockInstances->SetupAttachment(SceneRoot);
-    IslandRockInstances->SetMobility(EComponentMobility::Movable);
-    IslandRockInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    IslandRockInstances->SetGenerateOverlapEvents(false);
-    IslandRockInstances->SetCanEverAffectNavigation(false);
-    IslandRockInstances->SetCastShadow(true);
+    TowerBlockInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("TowerBlockInstances"));
+    TowerBlockInstances->SetupAttachment(SceneRoot);
+    TowerBlockInstances->SetMobility(EComponentMobility::Movable);
+    TowerBlockInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TowerBlockInstances->SetGenerateOverlapEvents(false);
+    TowerBlockInstances->SetCanEverAffectNavigation(false);
+    TowerBlockInstances->SetCastShadow(true);
 
-    DistantMountainInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("DistantMountainInstances"));
-    DistantMountainInstances->SetupAttachment(SceneRoot);
-    DistantMountainInstances->SetMobility(EComponentMobility::Movable);
-    DistantMountainInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    DistantMountainInstances->SetGenerateOverlapEvents(false);
-    DistantMountainInstances->SetCanEverAffectNavigation(false);
-    DistantMountainInstances->SetCastShadow(true);
+    WindmillBladeInstances = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("WindmillBladeInstances"));
+    WindmillBladeInstances->SetupAttachment(SceneRoot);
+    WindmillBladeInstances->SetMobility(EComponentMobility::Movable);
+    WindmillBladeInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    WindmillBladeInstances->SetGenerateOverlapEvents(false);
+    WindmillBladeInstances->SetCanEverAffectNavigation(false);
+    WindmillBladeInstances->SetCastShadow(true);
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> PlateauAsset(
-        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Plateus_01.SM_Iceland_Plateus_01"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> ErodedRockAsset(
-        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Eroded_Mountain.SM_Iceland_Eroded_Mountain"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> DistantMountainAsset(
-        TEXT("/Game/Iceland_Environment/Static_Meshes/SM_Iceland_Mountain_02.SM_Iceland_Mountain_02"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> GrassMaterial(
-        TEXT("/Game/GrassMat/Materials/IM_GrassMat_Inst1.IM_GrassMat_Inst1"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+
+    if (CylinderMesh.Succeeded())
+    {
+        TowerCylinderInstances->SetStaticMesh(CylinderMesh.Object);
+    }
+    if (CubeMesh.Succeeded())
+    {
+        TowerBlockInstances->SetStaticMesh(CubeMesh.Object);
+        WindmillBladeInstances->SetStaticMesh(CubeMesh.Object);
+    }
+
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> DefaultCloudMaterial(
         TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst"));
-
-    if (PlateauAsset.Succeeded())
-    {
-        IslandTopInstances->SetStaticMesh(PlateauAsset.Object);
-        if (GrassMaterial.Succeeded())
-        {
-            // GrassMat is used only on the large decorative island tops,
-            // never on the small gameplay tiles.
-            IslandTopInstances->SetMaterial(0, GrassMaterial.Object);
-        }
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("SkyIslandBackdrop: Iceland plateau mesh not found; decorative island tops are skipped."));
-    }
-
-    if (ErodedRockAsset.Succeeded())
-    {
-        IslandRockInstances->SetStaticMesh(ErodedRockAsset.Object);
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("SkyIslandBackdrop: eroded mountain mesh not found; decorative rock undersides are skipped."));
-    }
-
-    if (DistantMountainAsset.Succeeded())
-    {
-        DistantMountainInstances->SetStaticMesh(DistantMountainAsset.Object);
-    }
-
     if (DefaultCloudMaterial.Succeeded())
     {
         CloudVolumeMaterial = DefaultCloudMaterial.Object;
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("SkyIslandBackdrop: Unreal Engine default volumetric cloud material was not found."));
     }
 }
 
@@ -127,6 +74,16 @@ void ASkyIslandBackdrop::BeginPlay()
     Super::BeginPlay();
 
     BaseLocation = GetActorLocation();
+    RockMaterial = FloatingIslandMeshBuilder::LoadRockMaterial();
+    GrassMaterial = FloatingIslandMeshBuilder::LoadGrassMaterial();
+
+    if (RockMaterial)
+    {
+        TowerCylinderInstances->SetMaterial(0, RockMaterial);
+        TowerBlockInstances->SetMaterial(0, RockMaterial);
+        WindmillBladeInstances->SetMaterial(0, RockMaterial);
+    }
+
     BuildAtmosphere();
     BuildIslandInstances();
 
@@ -163,9 +120,9 @@ void ASkyIslandBackdrop::Tick(float DeltaSeconds)
 
     const FVector PlayerDelta = FollowPawn->GetActorLocation() - InitialPlayerLocation;
 
-    // The scenery follows vertical camera progress but moves only slightly
-    // with horizontal player motion, producing a stable distant parallax layer.
-    const FVector FollowLocation = BaseLocation + FVector(PlayerDelta.X * 0.18f, 0.0f, PlayerDelta.Z);
+    // Distant scenery moves slower than the player: this gives visible depth
+    // and parallax instead of pinning every tower to the camera.
+    const FVector FollowLocation = BaseLocation + FVector(PlayerDelta.X * 0.16f, 0.0f, PlayerDelta.Z * 0.34f);
     SetActorLocation(FollowLocation);
 }
 
@@ -315,77 +272,111 @@ void ASkyIslandBackdrop::BuildAtmosphere()
 
 void ASkyIslandBackdrop::BuildIslandInstances()
 {
-    const UStaticMesh* PlateauMesh = IslandTopInstances ? IslandTopInstances->GetStaticMesh() : nullptr;
-    const UStaticMesh* RockMesh = IslandRockInstances ? IslandRockInstances->GetStaticMesh() : nullptr;
-    const UStaticMesh* MountainMesh = DistantMountainInstances ? DistantMountainInstances->GetStaticMesh() : nullptr;
+    DecorativeIslandMeshes.Reset();
 
-    const TArray<FIslandPlacement> Islands =
+    // The background is composed as a fantasy ruin skyline, not as a row of
+    // giant mountain meshes. Islands sit behind the playable route and use
+    // the same layered rock/grass material treatment as the small platforms.
+    AddDecorativeIsland(FVector(-1850.0f, -2450.0f, -350.0f), 540.0f, 360.0f, 250.0f, 1101, 190);
+    AddDecorativeIsland(FVector(1650.0f, -3300.0f, 520.0f), 660.0f, 410.0f, 310.0f, 1102, 220);
+    AddDecorativeIsland(FVector(-2550.0f, -5400.0f, 2050.0f), 760.0f, 500.0f, 360.0f, 1103, 240);
+    AddDecorativeIsland(FVector(2500.0f, -6700.0f, 3450.0f), 850.0f, 540.0f, 390.0f, 1104, 270);
+    AddDecorativeIsland(FVector(-900.0f, -9300.0f, 5150.0f), 1040.0f, 650.0f, 460.0f, 1105, 310);
+    AddDecorativeIsland(FVector(3300.0f, -11800.0f, 6900.0f), 920.0f, 590.0f, 420.0f, 1106, 280);
+
+    // Ancient stone towers form the recognizable background silhouette.
+    AddTower(FVector(1450.0f, -4100.0f, 230.0f), 1750.0f, 185.0f, true);
+    AddTower(FVector(-1950.0f, -6900.0f, 1760.0f), 2120.0f, 170.0f, false);
+    AddTower(FVector(2850.0f, -8750.0f, 3150.0f), 2580.0f, 220.0f, true);
+    AddTower(FVector(-3450.0f, -10500.0f, 4400.0f), 1860.0f, 155.0f, false);
+    AddTower(FVector(900.0f, -13900.0f, 6300.0f), 2950.0f, 245.0f, true);
+}
+
+void ASkyIslandBackdrop::AddDecorativeIsland(const FVector& Location,
+    float RadiusX, float RadiusY, float Depth, int32 Seed, int32 GrassBladeCount)
+{
+    UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(
+        this, MakeUniqueObjectName(this, UProceduralMeshComponent::StaticClass(), TEXT("DistantFloatingIsland")));
+
+    if (!Mesh)
     {
-        { FVector(-2550.0f, -2500.0f, -1450.0f), 2500.0f, 18.0f },
-        { FVector(2350.0f, -3300.0f, -250.0f), 3150.0f, 224.0f },
-        { FVector(-2050.0f, -4400.0f, 1050.0f), 2350.0f, 316.0f },
-        { FVector(3050.0f, -5400.0f, 2050.0f), 3500.0f, 82.0f },
-        { FVector(-3200.0f, -6700.0f, 3650.0f), 2900.0f, 154.0f },
-        { FVector(1500.0f, -7900.0f, 5150.0f), 3900.0f, 248.0f },
-        { FVector(-700.0f, -9300.0f, 6800.0f), 3200.0f, 44.0f }
+        return;
+    }
+
+    Mesh->SetupAttachment(SceneRoot);
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetRelativeLocation(Location);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Mesh->SetGenerateOverlapEvents(false);
+    Mesh->SetCastShadow(true);
+    Mesh->SetCanEverAffectNavigation(false);
+    Mesh->RegisterComponent();
+
+    FFloatingIslandMeshData Data;
+    FloatingIslandMeshBuilder::Build(RadiusX, RadiusY, Depth, Seed, GrassBladeCount, Data);
+    FloatingIslandMeshBuilder::Apply(Mesh, Data, RockMaterial, GrassMaterial);
+    DecorativeIslandMeshes.Add(Mesh);
+}
+
+void ASkyIslandBackdrop::AddTower(const FVector& Location, float Height,
+    float Radius, bool bAddWindmill)
+{
+    if (!TowerCylinderInstances || !TowerBlockInstances)
+    {
+        return;
+    }
+
+    // Basic cylinder is 100 cm high and 100 cm wide. Repeated stone courses
+    // create a tapered medieval tower with projecting belts and a broken top.
+    auto AddCylinder = [this](const FVector& Center, float R, float H)
+    {
+        const FVector Scale(R / 50.0f, R / 50.0f, H / 100.0f);
+        TowerCylinderInstances->AddInstance(FTransform(FRotator::ZeroRotator, Center, Scale));
     };
 
-    if (PlateauMesh)
+    auto AddBlock = [this](const FVector& Center, const FRotator& Rotation, const FVector& Scale)
     {
-        const FBoxSphereBounds Bounds = PlateauMesh->GetBounds();
-        const float SourceWidth = GetHorizontalMeshWidth(Bounds);
+        TowerBlockInstances->AddInstance(FTransform(Rotation, Center, Scale));
+    };
 
-        if (SourceWidth > KINDA_SMALL_NUMBER)
-        {
-            for (const FIslandPlacement& Island : Islands)
-            {
-                const float Scale = Island.TopWidth / SourceWidth;
-                const FRotator Rotation(0.0f, Island.Yaw, 0.0f);
-                const FVector Location = Island.Center - GetScaledRotatedTopOffset(Bounds, Scale, Rotation);
-                IslandTopInstances->AddInstance(FTransform(Rotation, Location, FVector(Scale)));
-            }
-        }
+    AddCylinder(Location + FVector(0.0f, 0.0f, 24.0f), Radius * 1.48f, 48.0f);
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.52f), Radius * 0.84f, Height);
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.22f), Radius * 1.08f, 34.0f);
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.48f), Radius * 1.05f, 27.0f);
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height * 0.74f), Radius * 1.07f, 30.0f);
+    AddCylinder(Location + FVector(0.0f, 0.0f, Height), Radius * 1.22f, 42.0f);
+
+    // Broken battlements; each tower gets a slightly different count/spacing.
+    const int32 BattlementCount = 8;
+    for (int32 Index = 0; Index < BattlementCount; ++Index)
+    {
+        const float Angle = 2.0f * PI * Index / BattlementCount;
+        const FVector Offset(FMath::Cos(Angle) * Radius * 1.04f,
+            FMath::Sin(Angle) * Radius * 1.04f, Height + 42.0f);
+        const float BlockHeight = (Index % 3 == 0) ? 0.95f : 0.65f;
+        AddBlock(Location + Offset, FRotator(0.0f, FMath::RadiansToDegrees(Angle), 0.0f),
+            FVector(0.34f, 0.34f, BlockHeight));
     }
 
-    if (RockMesh && PlateauMesh)
+    if (bAddWindmill)
     {
-        const FBoxSphereBounds RockBounds = RockMesh->GetBounds();
-        const float SourceWidth = GetHorizontalMeshWidth(RockBounds);
+        const FVector Hub = Location + FVector(0.0f, Radius * 1.12f, Height * 0.78f);
+        const float BladeLength = Radius * 1.65f;
 
-        if (SourceWidth > KINDA_SMALL_NUMBER)
+        // Four timber-like blades on the camera-facing side of the tower.
+        for (int32 Blade = 0; Blade < 4; ++Blade)
         {
-            for (const FIslandPlacement& Island : Islands)
-            {
-                const float Scale = (Island.TopWidth * 1.12f) / SourceWidth;
-                const FRotator Rotation(0.0f, Island.Yaw, 0.0f);
-                const FVector RockTopOffset = GetScaledRotatedTopOffset(RockBounds, Scale, Rotation);
-                const FVector RockLocation = Island.Center + FVector(0.0f, 0.0f, -90.0f) - RockTopOffset;
-                IslandRockInstances->AddInstance(FTransform(Rotation, RockLocation, FVector(Scale)));
-            }
+            const float Pitch = 45.0f + Blade * 90.0f;
+            const FRotator BladeRotation(Pitch, 0.0f, 0.0f);
+            const FVector BladeOffset(
+                FMath::Cos(FMath::DegreesToRadians(Pitch)) * BladeLength * 0.52f,
+                0.0f,
+                FMath::Sin(FMath::DegreesToRadians(Pitch)) * BladeLength * 0.52f);
+
+            WindmillBladeInstances->AddInstance(FTransform(BladeRotation,
+                Hub + BladeOffset, FVector(1.15f, 0.11f, 0.22f)));
         }
-    }
 
-    if (MountainMesh)
-    {
-        const FBoxSphereBounds Bounds = MountainMesh->GetBounds();
-        const float SourceWidth = GetHorizontalMeshWidth(Bounds);
-
-        if (SourceWidth > KINDA_SMALL_NUMBER)
-        {
-            const TArray<FIslandPlacement> DistantRanges =
-            {
-                { FVector(-6100.0f, -11200.0f, -1250.0f), 9000.0f, 12.0f },
-                { FVector(5600.0f, -13700.0f, 1050.0f), 10500.0f, 192.0f },
-                { FVector(-500.0f, -16500.0f, 3700.0f), 12500.0f, 275.0f }
-            };
-
-            for (const FIslandPlacement& Range : DistantRanges)
-            {
-                const float Scale = Range.TopWidth / SourceWidth;
-                const FRotator Rotation(0.0f, Range.Yaw, 0.0f);
-                const FVector Location = Range.Center - Rotation.RotateVector(Bounds.Origin * Scale);
-                DistantMountainInstances->AddInstance(FTransform(Rotation, Location, FVector(Scale)));
-            }
-        }
+        AddCylinder(Hub, Radius * 0.18f, Radius * 0.16f);
     }
 }

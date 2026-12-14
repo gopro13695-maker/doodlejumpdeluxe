@@ -1,62 +1,32 @@
 #include "PlatformBase.h"
+
 #include "Characters/DoodleCharacter.h"
 #include "Components/BoxComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Materials/MaterialInterface.h"
-#include "UObject/ConstructorHelpers.h"
+#include "Components/SceneComponent.h"
+#include "FloatingIslandMeshBuilder.h"
+#include "ProceduralMeshComponent.h"
 
 APlatformBase::APlatformBase()
 {
     PrimaryActorTick.bCanEverTick = false;
 
-    PlatformMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlatformMesh"));
-    SetRootComponent(PlatformMesh);
+    SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+    SetRootComponent(SceneRoot);
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (CubeMesh.Succeeded())
-    {
-        PlatformMesh->SetStaticMesh(CubeMesh.Object);
-        PlatformMesh->SetRelativeScale3D(FVector(2.4f, 1.5f, 0.22f));
-    }
+    IslandMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("FloatingIslandMesh"));
+    IslandMesh->SetupAttachment(SceneRoot);
+    IslandMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    IslandMesh->SetGenerateOverlapEvents(false);
+    IslandMesh->SetCastShadow(true);
+    IslandMesh->SetCanEverAffectNavigation(false);
 
-    // Keep the visual tile non-blocking. Landing is handled only by the thin
-    // top sensor, so the character can pass upward through the platform.
-    PlatformMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    PlatformMesh->SetGenerateOverlapEvents(false);
-
-    // A flat top surface restores the GrassMat look without placing a mountain
-    // mesh under every small gameplay platform.
-    PlatformTop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlatformTop"));
-    PlatformTop->SetupAttachment(PlatformMesh);
-    PlatformTop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    PlatformTop->SetGenerateOverlapEvents(false);
-    PlatformTop->SetRelativeLocation(FVector(0.0f, 0.0f, 50.75f));
-
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
-    if (PlaneMesh.Succeeded())
-    {
-        PlatformTop->SetStaticMesh(PlaneMesh.Object);
-    }
-
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> GrassMaterial(
-        TEXT("/Game/GrassMat/Materials/IM_GrassMat_Inst1.IM_GrassMat_Inst1"));
-    if (GrassMaterial.Succeeded())
-    {
-        PlatformTop->SetMaterial(0, GrassMaterial.Object);
-        UE_LOG(LogTemp, Log, TEXT("PlatformBase: loaded GrassMat on %s."), *GrassMaterial.Object->GetPathName());
-    }
-    else
-    {
-        UE_LOG(LogTemp, Error, TEXT("PlatformBase: GrassMat was not found at /Game/GrassMat/Materials/IM_GrassMat_Inst1."));
-    }
-
+    // Gameplay collision is deliberately separate from the decorative mesh.
+    // The thin sensor remains a one-way landing surface; the character can
+    // pass through the island while travelling upward.
     Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("LandingTrigger"));
-    Trigger->SetupAttachment(RootComponent);
-
-    // The trigger inherits the mesh scale. Its center is placed at the top
-    // face of the original 100-unit cube, preserving the tested landing plane.
-    Trigger->SetBoxExtent(FVector(49.0f, 49.0f, 5.0f));
-    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
+    Trigger->SetupAttachment(SceneRoot);
+    Trigger->SetBoxExtent(FVector(108.0f, 68.0f, 8.0f));
+    Trigger->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
     Trigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     Trigger->SetCollisionObjectType(ECC_WorldDynamic);
     Trigger->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -67,14 +37,30 @@ APlatformBase::APlatformBase()
 void APlatformBase::BeginPlay()
 {
     Super::BeginPlay();
+    BuildIslandVisual();
     Trigger->OnComponentBeginOverlap.AddDynamic(this, &APlatformBase::HandleOverlap);
+}
+
+void APlatformBase::BuildIslandVisual()
+{
+    const FVector Location = GetActorLocation();
+    const int32 Seed = FMath::FloorToInt(Location.X * 0.17f + Location.Z * 0.53f + Location.Y * 0.11f);
+
+    FFloatingIslandMeshData MeshData;
+    FloatingIslandMeshBuilder::Build(126.0f, 80.0f, 72.0f, Seed, 92, MeshData);
+    FloatingIslandMeshBuilder::Apply(IslandMesh, MeshData,
+        FloatingIslandMeshBuilder::LoadRockMaterial(),
+        FloatingIslandMeshBuilder::LoadGrassMaterial());
 }
 
 void APlatformBase::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
     UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
     ADoodleCharacter* Character = Cast<ADoodleCharacter>(OtherActor);
-    if (!Character || Character->GetVelocity().Z > 0.0f) return;
+    if (!Character || Character->GetVelocity().Z > 0.0f)
+    {
+        return;
+    }
 
     Character->Bounce(BounceStrength);
 
