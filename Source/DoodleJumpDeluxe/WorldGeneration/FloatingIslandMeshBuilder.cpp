@@ -117,27 +117,76 @@ namespace
         return Score;
     }
 
-    UMaterialInterface* FindMaterial(const FString& Directory, const TArray<FString>& Keywords)
+    using FMaterialCacheEntry = TPair<FString, TWeakObjectPtr<UMaterialInterface>>;
+
+    const TArray<FMaterialCacheEntry>& GetMaterialCandidates(const FString& Directory)
     {
+        // Asset Registry lookups are shared by all material selectors. Avoid
+        // rescanning and loading the same project materials for each platform.
+        static TMap<FString, TArray<FMaterialCacheEntry>> MaterialCache;
+        if (const TArray<FMaterialCacheEntry>* Existing = MaterialCache.Find(Directory))
+        {
+            return *Existing;
+        }
+
+        TArray<FMaterialCacheEntry>& CachedEntries = MaterialCache.Add(Directory);
         FAssetRegistryModule& RegistryModule =
             FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 
         TArray<FAssetData> Assets;
         RegistryModule.Get().GetAssetsByPath(FName(*Directory), Assets, true, false);
 
+        for (const FAssetData& AssetData : Assets)
+        {
+            const FString ClassName = AssetData.AssetClassPath.GetAssetName().ToString();
+            if (ClassName != TEXT("Material") &&
+                ClassName != TEXT("MaterialInstanceConstant"))
+            {
+                continue;
+            }
+
+            if (UMaterialInterface* Candidate = Cast<UMaterialInterface>(AssetData.GetAsset()))
+            {
+                CachedEntries.Emplace(AssetData.AssetName.ToString(), Candidate);
+            }
+        }
+
+        return CachedEntries;
+    }
+
+    UMaterialInterface* FindMaterial(const FString& Directory,
+        const TArray<FString>& Keywords,
+        const TArray<FString>& ExcludedKeywords = TArray<FString>())
+    {
         UMaterialInterface* BestMaterial = nullptr;
         int32 BestScore = 0;
 
-        for (const FAssetData& AssetData : Assets)
+        for (const FMaterialCacheEntry& Entry : GetMaterialCandidates(Directory))
         {
-            UObject* Asset = AssetData.GetAsset();
-            UMaterialInterface* Candidate = Cast<UMaterialInterface>(Asset);
+            FString LowerName = Entry.Key;
+            LowerName.ToLowerInline();
+
+            bool bExcluded = false;
+            for (const FString& ExcludedKeyword : ExcludedKeywords)
+            {
+                if (LowerName.Contains(ExcludedKeyword))
+                {
+                    bExcluded = true;
+                    break;
+                }
+            }
+            if (bExcluded)
+            {
+                continue;
+            }
+
+            UMaterialInterface* Candidate = Entry.Value.Get();
             if (!Candidate)
             {
                 continue;
             }
 
-            const int32 Score = ScoreMaterialName(AssetData.AssetName.ToString(), Keywords);
+            const int32 Score = ScoreMaterialName(Entry.Key, Keywords);
             if (Score > BestScore)
             {
                 BestScore = Score;
@@ -505,46 +554,16 @@ namespace FloatingIslandMeshBuilder
             return CachedMaterial.Get();
         }
 
-        FAssetRegistryModule& RegistryModule =
-            FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
-        TArray<FAssetData> Assets;
-        RegistryModule.Get().GetAssetsByPath(FName(TEXT("/Game")), Assets, true, false);
-
         const TArray<FString> Keywords =
         {
             TEXT("red"), TEXT("rubber"), TEXT("plastic"), TEXT("orange"), TEXT("paint")
         };
-
-        UMaterialInterface* BestMaterial = nullptr;
-        int32 BestScore = 0;
-        for (const FAssetData& AssetData : Assets)
+        const TArray<FString> ExcludedKeywords =
         {
-            FString AssetName = AssetData.AssetName.ToString();
-            FString LowerName = AssetName;
-            LowerName.ToLowerInline();
+            TEXT("wood"), TEXT("timber"), TEXT("function"), TEXT("master")
+        };
 
-            // Avoid selecting redwood or timber for the spring's rubber pad.
-            if (LowerName.Contains(TEXT("wood")) || LowerName.Contains(TEXT("timber")) ||
-                LowerName.Contains(TEXT("function")) || LowerName.Contains(TEXT("master")))
-            {
-                continue;
-            }
-
-            UMaterialInterface* Candidate = Cast<UMaterialInterface>(AssetData.GetAsset());
-            if (!Candidate)
-            {
-                continue;
-            }
-
-            const int32 Score = ScoreMaterialName(AssetName, Keywords);
-            if (Score > BestScore)
-            {
-                BestScore = Score;
-                BestMaterial = Candidate;
-            }
-        }
-
-        CachedMaterial = BestMaterial;
+        CachedMaterial = FindMaterial(TEXT("/Game"), Keywords, ExcludedKeywords);
         if (!CachedMaterial.IsValid())
         {
             CachedMaterial = LoadGoldMaterial();
