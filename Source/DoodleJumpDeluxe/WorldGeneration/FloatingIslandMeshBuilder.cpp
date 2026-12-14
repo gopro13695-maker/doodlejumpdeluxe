@@ -123,7 +123,7 @@ namespace
             FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 
         TArray<FAssetData> Assets;
-        RegistryModule.Get().GetAssetsByPath(FName(*Directory), Assets, true);
+        RegistryModule.Get().GetAssetsByPath(FName(*Directory), Assets, true, false);
 
         UMaterialInterface* BestMaterial = nullptr;
         int32 BestScore = 0;
@@ -436,4 +436,25 @@ namespace FloatingIslandMeshBuilder
         }
         return CachedMaterial.Get();
     }
+
+    UMaterialInterface* LoadGoldMaterial()
+    {
+        static TWeakObjectPtr<UMaterialInterface> CachedMaterial;
+        if (CachedMaterial.IsValid())
+        {
+            return CachedMaterial.Get();
+        }
+
+        const TArray<FString> Keywords =
+        {
+            TEXT("gold"), TEXT("coin"), TEXT("bronze"), TEXT("brass"), TEXT("metal")
+        };
+        CachedMaterial = FindMaterial(TEXT("/Game"), Keywords);
+        if (!CachedMaterial.IsValid())
+        {
+            CachedMaterial = LoadMetalMaterial();
+        }
+        return CachedMaterial.Get();
+    }
+
 }

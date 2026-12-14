@@ -19,6 +19,8 @@ protected:
     TObjectPtr<USphereComponent> PickupTrigger;
     UPROPERTY(VisibleAnywhere)
     TObjectPtr<UStaticMeshComponent> CoinMesh;
+    UPROPERTY(VisibleAnywhere)
+    TObjectPtr<UStaticMeshComponent> CoinEmblem;
     UPROPERTY(EditAnywhere, Category="Pickup")
     int32 ScoreValue = 10;
     UFUNCTION()

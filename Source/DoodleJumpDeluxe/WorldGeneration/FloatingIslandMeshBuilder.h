@@ -37,4 +37,5 @@ namespace FloatingIslandMeshBuilder
     UMaterialInterface* LoadRockMaterial();
     UMaterialInterface* LoadGrassMaterial();
     UMaterialInterface* LoadMetalMaterial();
+    UMaterialInterface* LoadGoldMaterial();
 }
