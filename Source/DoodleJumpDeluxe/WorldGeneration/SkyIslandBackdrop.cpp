@@ -428,11 +428,11 @@ void ASkyIslandBackdrop::BuildIslandInstances()
 
     // Five separated architectural silhouettes replace the previous wall of pillars.
     // The first tower is the readable landmark; the rest fade into the cloud distance.
-    AddTower(FVector(2300.0f, -11200.0f, 1150.0f), 2650.0f, 320.0f, true);
-    AddTower(FVector(-2850.0f, -16600.0f, 3550.0f), 1950.0f, 260.0f, false);
-    AddTower(FVector(3500.0f, -22400.0f, 6100.0f), 2350.0f, 295.0f, true);
-    AddTower(FVector(-4250.0f, -28600.0f, 8650.0f), 1850.0f, 245.0f, false);
-    AddTower(FVector(500.0f, -34400.0f, 11300.0f), 2450.0f, 300.0f, true);
+    AddTower(FVector(2200.0f, -9200.0f, 900.0f), 2450.0f, 330.0f, true);
+    AddTower(FVector(-3200.0f, -13800.0f, 2700.0f), 1850.0f, 260.0f, false);
+    AddTower(FVector(3900.0f, -26600.0f, 8600.0f), 2350.0f, 295.0f, true);
+    AddTower(FVector(-3550.0f, -31000.0f, 10900.0f), 1850.0f, 245.0f, false);
+    AddTower(FVector(1800.0f, -35000.0f, 13100.0f), 2450.0f, 300.0f, true);
 
     // Natural Iceland peaks sit behind the designed towers. Using the actual
     // installed meshes adds irregular rock silhouettes and breaks the repeated
