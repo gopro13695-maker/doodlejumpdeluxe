@@ -20,7 +20,7 @@ ACoinPickup::ACoinPickup()
     CoinEmblem = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CoinEmblem"));
     CoinEmblem->SetupAttachment(CoinMesh);
     CoinEmblem->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    CoinEmblem->SetRelativeLocation(FVector(0.0f, 0.0f, 9.0f));
+    CoinEmblem->SetRelativeLocation(FVector(0.0f, 0.0f, -52.0f));
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     if (CylinderMesh.Succeeded())
@@ -30,7 +30,7 @@ ACoinPickup::ACoinPickup()
         CoinMesh->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
 
         CoinEmblem->SetStaticMesh(CylinderMesh.Object);
-        CoinEmblem->SetRelativeScale3D(FVector(0.55f, 0.55f, 1.3f));
+        CoinEmblem->SetRelativeScale3D(FVector(0.55f, 0.55f, 0.35f));
         // Inherit the parent coin face rotation so the relief remains flush.
         CoinEmblem->SetRelativeRotation(FRotator::ZeroRotator);
     }

@@ -289,9 +289,9 @@ namespace FloatingIslandMeshBuilder
         for (int32 Blade = 0; Blade < SafeBladeCount; ++Blade)
         {
             const float Angle = Random.FRandRange(0.0f, 2.0f * PI);
-            const float Radial = FMath::Sqrt(Random.FRand()) * 0.84f;
-            const float X = FMath::Cos(Angle) * RadiusX * 0.86f * Radial;
-            const float Y = FMath::Sin(Angle) * RadiusY * 0.86f * Radial;
+            const float Radial = FMath::Sqrt(Random.FRand()) * 0.98f;
+            const float X = FMath::Cos(Angle) * RadiusX * 0.93f * Radial;
+            const float Y = FMath::Sin(Angle) * RadiusY * 0.93f * Radial;
             const FVector Base(X, Y, 2.0f + Random.FRandRange(-0.5f, 1.2f));
 
             const float BladeHeight = Random.FRandRange(RadiusX * 0.045f, RadiusX * 0.09f);
@@ -306,6 +306,13 @@ namespace FloatingIslandMeshBuilder
                 Random.FRandRange(0.52f, 0.82f), 1.0f);
 
             AddBlade(OutData.GrassBlades, Base, Side * BladeWidth, Lean, BladeHeight, Color);
+
+            // A crossed, shorter blade makes each tuft read as a small clump
+            // instead of a sparse row of flat cards.
+            const FVector SideCross(-Side.Y, Side.X, 0.0f);
+            AddBlade(OutData.GrassBlades, Base + FVector(0.0f, 0.0f, 0.2f),
+                SideCross * BladeWidth * 0.78f, -Lean * 0.45f,
+                BladeHeight * 0.76f, Color * FLinearColor(0.96f, 1.0f, 0.90f, 1.0f));
         }
 
         RebuildNormals(OutData.Rock);
