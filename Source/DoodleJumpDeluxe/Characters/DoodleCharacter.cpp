@@ -23,11 +23,12 @@ ADoodleCharacter::ADoodleCharacter()
     GetCapsuleComponent()->SetGenerateOverlapEvents(true);
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
-    Movement->GravityScale = 2.2f;
-    Movement->AirControl = 0.75f;
-    Movement->MaxAcceleration = 3000.0f;
-    Movement->FallingLateralFriction = 4.0f;
-    Movement->BrakingDecelerationFalling = 1800.0f;
+    Movement->GravityScale = 1.75f;
+    Movement->AirControl = 0.95f;
+    Movement->MaxAcceleration = 4500.0f;
+    Movement->MaxWalkSpeed = 1350.0f;
+    Movement->FallingLateralFriction = 2.2f;
+    Movement->BrakingDecelerationFalling = 1350.0f;
     Movement->bConstrainToPlane = true;
     Movement->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
     Movement->bSnapToPlaneAtStart = true;
@@ -38,7 +39,7 @@ ADoodleCharacter::ADoodleCharacter()
     CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     CharacterMesh->SetGenerateOverlapEvents(false);
     CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -60.0f));
-    CharacterMesh->SetRelativeScale3D(FVector(0.65f));
+    CharacterMesh->SetRelativeScale3D(FVector(0.82f));
 
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> ManzanitoMesh(
         TEXT("/Game/Manzanito/SkeletalMeshes/SKM_Manzanito.SKM_Manzanito"));
@@ -115,11 +116,11 @@ ADoodleCharacter::ADoodleCharacter()
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 1450.0f;
+    CameraBoom->TargetArmLength = 1120.0f;
     CameraBoom->SetRelativeRotation(FRotator(-8.0f, -90.0f, 0.0f));
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
-    CameraBoom->CameraLagSpeed = 4.0f;
+    CameraBoom->CameraLagSpeed = 6.0f;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom);
