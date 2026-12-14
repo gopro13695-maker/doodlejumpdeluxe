@@ -64,9 +64,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float HorizontalSpeed = 1.0f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
-    float BaseBounceStrength = 1250.0f;
+    float BaseBounceStrength = 1950.0f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
-    float MaxHorizontalVelocity = 850.0f;
+    float MaxHorizontalVelocity = 1250.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Score")
     int32 Score = 0;
@@ -75,9 +75,9 @@ protected:
 
     float HighestCameraZ = 0.0f;
     UPROPERTY(EditDefaultsOnly, Category="Camera")
-    float CameraDeadZone = 180.0f;
+    float CameraDeadZone = 200.0f;
     UPROPERTY(EditDefaultsOnly, Category="Game")
-    float FallDeathDistance = 1500.0f;
+    float FallDeathDistance = 1900.0f;
 
     bool bGameOver = false;
     float LandingAnimationTimer = 0.0f;
