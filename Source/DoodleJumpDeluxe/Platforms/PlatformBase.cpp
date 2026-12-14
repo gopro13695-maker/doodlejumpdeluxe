@@ -30,7 +30,7 @@ APlatformBase::APlatformBase()
     PlatformTop->SetupAttachment(PlatformMesh);
     PlatformTop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     PlatformTop->SetGenerateOverlapEvents(false);
-    PlatformTop->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
+    PlatformTop->SetRelativeLocation(FVector(0.0f, 0.0f, 50.75f));
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
     if (PlaneMesh.Succeeded())
