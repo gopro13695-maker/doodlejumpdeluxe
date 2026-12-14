@@ -188,7 +188,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         if (SunLight && SunLight->GetComponent())
         {
             SunLight->GetComponent()->SetIntensity(100000.0f);
-            SunLight->GetComponent()->SetLightColor(FLinearColor(1.0f, 0.91f, 0.79f));
+            SunLight->GetComponent()->SetLightColor(FLinearColor(1.0f, 0.91f, 0.79f), false);
             SunLight->GetComponent()->SetAtmosphereSunLight(true);
             SunLight->GetComponent()->SetAtmosphereSunLightIndex(0);
             SunLight->GetComponent()->bCastCloudShadows = true;
@@ -210,7 +210,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         Light->bCastCloudShadows = true;
         Light->bCastShadowsOnClouds = true;
         Light->bCastShadowsOnAtmosphere = true;
-        Light->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f));
+        Light->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f), false);
     }
 
     bool bCreatedCloud = false;
