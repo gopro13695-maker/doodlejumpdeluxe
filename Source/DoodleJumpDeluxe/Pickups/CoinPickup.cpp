@@ -1,6 +1,6 @@
 #include "CoinPickup.h"
 #include "Characters/DoodleCharacter.h"
-#include "FloatingIslandMeshBuilder.h"
+#include "WorldGeneration/FloatingIslandMeshBuilder.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
