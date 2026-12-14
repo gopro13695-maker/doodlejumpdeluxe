@@ -117,8 +117,8 @@ ADoodleCharacter::ADoodleCharacter()
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 690.0f;
-    CameraBoom->SetRelativeRotation(FRotator(-14.0f, -90.0f, 0.0f));
+    CameraBoom->TargetArmLength = 850.0f;
+    CameraBoom->SetRelativeRotation(FRotator(-9.0f, -90.0f, 0.0f));
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 6.5f;
@@ -127,7 +127,7 @@ ADoodleCharacter::ADoodleCharacter()
     FollowCamera->SetupAttachment(CameraBoom);
     FollowCamera->bConstrainAspectRatio = true;
     FollowCamera->AspectRatio = 0.90f;
-    FollowCamera->SetFieldOfView(72.0f);
+    FollowCamera->SetFieldOfView(68.0f);
 }
 
 void ADoodleCharacter::BeginPlay()
