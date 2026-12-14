@@ -7,6 +7,7 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/DirectionalLight.h"
@@ -153,31 +154,62 @@ void ASkyIslandBackdrop::BuildAtmosphere()
         return;
     }
 
-    // The starter template's oversized checkerboard floor is not part of the
-    // floating-island game. Hide only huge, nearly-flat static meshes below
-    // the player start; regular props and the procedural platforms are untouched.
-    for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+    // Hide the starter map's checkerboard floor regardless of whether it
+    // is a StaticMeshActor or a Landscape/Blueprint actor. Only broad, nearly
+    // flat geometry below the start is considered; the floating islands and
+    // tower silhouettes are deliberately left untouched.
+    for (TActorIterator<AActor> It(World); It; ++It)
     {
-        AStaticMeshActor* MeshActor = *It;
-        UStaticMeshComponent* MeshComponent = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
-        if (!MeshComponent)
+        AActor* Candidate = *It;
+        if (!Candidate || Candidate == this)
         {
             continue;
         }
 
-        const FBoxSphereBounds Bounds = MeshComponent->Bounds;
-        const bool bLooksLikeTemplateFloor =
-            Bounds.BoxExtent.X > 1800.0f &&
-            Bounds.BoxExtent.Y > 1800.0f &&
-            Bounds.BoxExtent.Z < 180.0f &&
-            Bounds.Origin.Z < BaseLocation.Z + 250.0f;
+        FString ActorName = Candidate->GetName();
+        ActorName.ToLowerInline();
+        const bool bNamedAsGround =
+            ActorName.Contains(TEXT("floor")) ||
+            ActorName.Contains(TEXT("ground")) ||
+            ActorName.Contains(TEXT("landscape")) ||
+            ActorName.Contains(TEXT("plane"));
 
-        if (bLooksLikeTemplateFloor)
+        TArray<UPrimitiveComponent*> PrimitiveComponents;
+        Candidate->GetComponents<UPrimitiveComponent>(PrimitiveComponents);
+
+        bool bHideGroundActor = false;
+        for (UPrimitiveComponent* Primitive : PrimitiveComponents)
         {
-            MeshActor->SetActorHiddenInGame(true);
-            MeshActor->SetActorEnableCollision(false);
-            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: hid template ground mesh %s."),
-                *MeshActor->GetName());
+            if (!Primitive || !Primitive->IsRegistered())
+            {
+                continue;
+            }
+
+            const FBoxSphereBounds Bounds = Primitive->Bounds;
+            const bool bBroadFlatSurface =
+                Bounds.BoxExtent.X > 1300.0f &&
+                Bounds.BoxExtent.Y > 1300.0f &&
+                Bounds.BoxExtent.Z < 220.0f;
+            const bool bLargeNamedSurface =
+                bNamedAsGround &&
+                Bounds.BoxExtent.X > 500.0f &&
+                Bounds.BoxExtent.Y > 500.0f &&
+                Bounds.BoxExtent.Z < 520.0f;
+            const bool bBelowStart = Bounds.Origin.Z < BaseLocation.Z + 450.0f;
+
+            if (bBelowStart && (bBroadFlatSurface || bLargeNamedSurface))
+            {
+                bHideGroundActor = true;
+                break;
+            }
+        }
+
+        if (bHideGroundActor)
+        {
+            Candidate->SetActorHiddenInGame(true);
+            Candidate->SetActorEnableCollision(false);
+            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: hid template ground actor %s."),
+                *Candidate->GetName());
         }
     }
 
@@ -237,10 +269,13 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             Light->SetAtmosphereSunLight(true);
             Light->SetAtmosphereSunLightIndex(0);
         }
+        Light->SetMobility(EComponentMobility::Movable);
+        Light->SetIntensity(100000.0f);
+        Light->SetLightColor(FLinearColor(1.0f, 0.88f, 0.72f), false);
         Light->bCastCloudShadows = true;
         Light->bCastShadowsOnClouds = true;
         Light->bCastShadowsOnAtmosphere = true;
-        Light->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f), false);
+        SunLight->SetActorRotation(FRotator(-36.0f, -42.0f, 0.0f));
     }
 
     AVolumetricCloud* CloudActor = nullptr;
@@ -269,10 +304,10 @@ void ASkyIslandBackdrop::BuildAtmosphere()
                 CloudComponent->SetMaterial(CloudVolumeMaterial);
             }
 
-            CloudComponent->SetLayerBottomAltitude(0.65f);
-            CloudComponent->SetLayerHeight(4.2f);
-            CloudComponent->SetViewSampleCountScale(1.5f);
-            CloudComponent->SetShadowViewSampleCountScale(0.8f);
+            CloudComponent->SetLayerBottomAltitude(0.12f);
+            CloudComponent->SetLayerHeight(1.9f);
+            CloudComponent->SetViewSampleCountScale(1.65f);
+            CloudComponent->SetShadowViewSampleCountScale(0.9f);
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
         }
     }
@@ -291,7 +326,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     if (SkyLight && SkyLight->GetLightComponent())
     {
         SkyLight->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-        SkyLight->GetLightComponent()->SetIntensity(1.15f);
+        SkyLight->GetLightComponent()->SetIntensity(2.0f);
         SkyLight->GetLightComponent()->SetRealTimeCapture(true);
         SkyLight->GetLightComponent()->bLowerHemisphereIsBlack = true;
     }
@@ -310,9 +345,9 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        Fog->SetFogDensity(0.0045f);
-        Fog->SetFogHeightFalloff(0.10f);
-        Fog->SetFogInscatteringColor(FLinearColor(0.62f, 0.73f, 0.91f));
+        Fog->SetFogDensity(0.0080f);
+        Fog->SetFogHeightFalloff(0.12f);
+        Fog->SetFogInscatteringColor(FLinearColor(0.56f, 0.70f, 0.94f));
         Fog->SetDirectionalInscatteringColor(FLinearColor(0.98f, 0.86f, 0.69f));
         Fog->SetFogMaxOpacity(0.70f);
         Fog->bEnableVolumetricFog = true;
