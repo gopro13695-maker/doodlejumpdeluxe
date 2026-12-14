@@ -119,7 +119,7 @@ void AWorldGenerator::Tick(float DeltaSeconds)
     if (!Player) return;
 
     const float PlayerZ = Player->GetActorLocation().Z;
-    const float TargetTopZ = PlayerZ + 4500.0f;
+    const float TargetTopZ = PlayerZ + 5100.0f;
 
     while (NextPlatformZ < TargetTopZ)
     {
@@ -129,7 +129,7 @@ void AWorldGenerator::Tick(float DeltaSeconds)
     for (int32 Index = SpawnedActors.Num() - 1; Index >= 0; --Index)
     {
         AActor* Actor = SpawnedActors[Index];
-        if (!IsValid(Actor) || Actor->GetActorLocation().Z < PlayerZ - 2600.0f)
+        if (!IsValid(Actor) || Actor->GetActorLocation().Z < PlayerZ - 3000.0f)
         {
             if (IsValid(Actor)) Actor->Destroy();
             SpawnedActors.RemoveAtSwap(Index);
