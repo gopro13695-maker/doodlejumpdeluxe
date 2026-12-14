@@ -4,7 +4,6 @@
 #include "GameFramework/Actor.h"
 #include "SkyIslandBackdrop.generated.h"
 
-class APawn;
 class UHierarchicalInstancedStaticMeshComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
@@ -19,7 +18,6 @@ class DOODLEJUMPDELUXE_API ASkyIslandBackdrop : public AActor
 public:
     ASkyIslandBackdrop();
     virtual void BeginPlay() override;
-    virtual void Tick(float DeltaSeconds) override;
 
 private:
     void BuildAtmosphere();
@@ -61,7 +59,5 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> CloudDynamicMaterial;
 
-    TWeakObjectPtr<APawn> FollowPawn;
     FVector BaseLocation = FVector::ZeroVector;
-    FVector InitialPlayerLocation = FVector::ZeroVector;
 };
