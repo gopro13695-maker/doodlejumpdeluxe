@@ -392,8 +392,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             // Cloud sea is deliberately a kilometre above the starter ground:
             // near platforms remain clear, then the player rises above the layer.
             // UE volumetric cloud layer distances are measured in kilometres.
-            CloudComponent->SetLayerBottomAltitude(1.05f);
-            CloudComponent->SetLayerHeight(0.95f);
+            CloudComponent->SetLayerBottomAltitude(0.25f);
+            CloudComponent->SetLayerHeight(1.05f);
             CloudComponent->SetTracingMaxDistance(90.0f);
             CloudComponent->SetTracingStartMaxDistance(90.0f);
             CloudComponent->SetTracingStartDistanceFromCamera(0.0f);
@@ -404,7 +404,7 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             CloudComponent->SetVisibleInRealTimeSkyCaptures(true);
             CloudComponent->SetRenderInMainPass(true);
 
-            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: volumetric cloud active. Material=%s Layer=1.05km+0.95km"),
+            UE_LOG(LogTemp, Log, TEXT("SkyIslandBackdrop: volumetric cloud active. Material=%s Layer=0.25km+1.05km"),
                 ActiveCloudMaterial ? *ActiveCloudMaterial->GetPathName() : TEXT("NONE"));
         }
         else
