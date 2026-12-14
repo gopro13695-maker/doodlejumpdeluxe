@@ -118,7 +118,7 @@ ADoodleCharacter::ADoodleCharacter()
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
     CameraBoom->TargetArmLength = 690.0f;
-    CameraBoom->SetRelativeRotation(FRotator(4.0f, -90.0f, 0.0f));
+    CameraBoom->SetRelativeRotation(FRotator(-14.0f, -90.0f, 0.0f));
     CameraBoom->bDoCollisionTest = false;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 6.5f;
