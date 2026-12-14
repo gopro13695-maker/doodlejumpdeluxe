@@ -135,10 +135,10 @@ void ASkyIslandBackdrop::BeginPlay()
             CloudDynamicMaterial->SetVectorParameterValue(
                 TEXT("Layout_CloudType"), FLinearColor(1.0f, 0.58f, 0.0f, 0.0f));
             CloudDynamicMaterial->SetVectorParameterValue(
-                TEXT("Layout_GlobalCoverage"), FLinearColor(0.96f, 0.82f, 0.48f, 0.0f));
-            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.92f);
+                TEXT("Layout_GlobalCoverage"), FLinearColor(0.88f, 0.68f, 0.30f, 0.0f));
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), 0.78f);
             CloudDynamicMaterial->SetVectorParameterValue(
-                TEXT("Cloud_AlbedoColor"), FLinearColor(0.88f, 0.93f, 1.0f, 1.0f));
+                TEXT("Cloud_AlbedoColor"), FLinearColor(1.0f, 0.91f, 0.79f, 1.0f));
         }
     }
     else
@@ -395,8 +395,8 @@ void ASkyIslandBackdrop::BuildAtmosphere()
             // Cloud sea is deliberately a kilometre above the starter ground:
             // near platforms remain clear, then the player rises above the layer.
             // UE volumetric cloud layer distances are measured in kilometres.
-            CloudComponent->SetLayerBottomAltitude(0.18f);
-            CloudComponent->SetLayerHeight(1.65f);
+            CloudComponent->SetLayerBottomAltitude(0.04f);
+            CloudComponent->SetLayerHeight(1.85f);
             CloudComponent->SetTracingMaxDistance(160.0f);
             CloudComponent->SetTracingStartMaxDistance(160.0f);
             CloudComponent->SetTracingStartDistanceFromCamera(0.0f);
@@ -453,12 +453,12 @@ void ASkyIslandBackdrop::BuildAtmosphere()
     if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        Fog->SetFogDensity(0.00045f);
+        Fog->SetFogDensity(0.00016f);
         Fog->SetFogHeightFalloff(0.055f);
         Fog->SetFogInscatteringColor(FLinearColor(0.60f, 0.74f, 0.96f));
         Fog->SetDirectionalInscatteringColor(FLinearColor(1.0f, 0.84f, 0.66f));
-        Fog->SetFogMaxOpacity(0.68f);
-        Fog->SetStartDistance(3200.0f);
+        Fog->SetFogMaxOpacity(0.62f);
+        Fog->SetStartDistance(5000.0f);
         Fog->SetVolumetricFogStartDistance(2200.0f);
         Fog->SetDirectionalInscatteringStartDistance(6500.0f);
         Fog->bEnableVolumetricFog = true;
