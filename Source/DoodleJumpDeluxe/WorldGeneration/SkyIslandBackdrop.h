@@ -39,6 +39,12 @@ private:
     UPROPERTY(VisibleAnywhere, Category="Environment")
     TObjectPtr<UHierarchicalInstancedStaticMeshComponent> WindmillBladeInstances;
 
+    UPROPERTY(VisibleAnywhere, Category="Environment")
+    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> NaturalMountainInstances;
+
+    UPROPERTY(VisibleAnywhere, Category="Environment")
+    TObjectPtr<UHierarchicalInstancedStaticMeshComponent> CrestInstances;
+
     UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> DecorativeIslandMeshes;
 
