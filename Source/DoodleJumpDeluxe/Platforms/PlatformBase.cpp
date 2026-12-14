@@ -47,7 +47,7 @@ void APlatformBase::BuildIslandVisual()
     const int32 Seed = FMath::FloorToInt(Location.X * 0.17f + Location.Z * 0.53f + Location.Y * 0.11f);
 
     FFloatingIslandMeshData MeshData;
-    FloatingIslandMeshBuilder::Build(126.0f, 80.0f, 72.0f, Seed, 92, MeshData);
+    FloatingIslandMeshBuilder::Build(126.0f, 80.0f, 72.0f, Seed, 124, MeshData);
     FloatingIslandMeshBuilder::Apply(IslandMesh, MeshData,
         FloatingIslandMeshBuilder::LoadRockMaterial(),
         FloatingIslandMeshBuilder::LoadGrassMaterial());
